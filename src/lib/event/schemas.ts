@@ -41,11 +41,30 @@ const optionalDate = z
     return date;
   });
 
+/** Cuánto duran las nominaciones, en horas ("" = sin cierre programado). */
+export const durationHoursSchema = z
+  .string()
+  .trim()
+  .transform((value, ctx) => {
+    if (!value) return null;
+    const hours = Number(value);
+    if (!Number.isInteger(hours) || hours < 1 || hours > 24 * 30) {
+      ctx.addIssue({ code: "custom", message: "La duración va de 1 hora a 30 días." });
+      return z.NEVER;
+    }
+    return hours;
+  });
+
 export const scheduleSchema = z
   .object({
+    nominationsOpenAt: optionalDate,
     nominationsCloseAt: optionalDate,
     votingOpensAt: optionalDate,
     votingClosesAt: optionalDate,
+  })
+  .refine((d) => !d.nominationsOpenAt || !d.nominationsCloseAt || d.nominationsCloseAt > d.nominationsOpenAt, {
+    path: ["nominationsCloseAt"],
+    message: "La duración debe ser mayor que cero.",
   })
   .refine((d) => !d.votingOpensAt || !d.votingClosesAt || d.votingClosesAt > d.votingOpensAt, {
     path: ["votingClosesAt"],

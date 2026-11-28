@@ -67,7 +67,7 @@ async function EventPanel() {
       </div>
 
       <SectionCard id="fase" title="Fase del evento">
-        <PhaseControl phase={event.phase} blockers={blockers} />
+        <PhaseControl phase={event.phase} blockers={blockers} opensAt={event.nominationsOpenAt?.toISOString() ?? null} />
       </SectionCard>
 
       <SectionCard id="notario" title="Notario">
@@ -103,6 +103,8 @@ async function EventPanel() {
 
       <SectionCard id="horario" title="Horarios">
         <ScheduleForm
+          nominationsOpenAt={event.nominationsOpenAt?.toISOString() ?? null}
+          nominationsOpenEditable={event.phase === "SETUP"}
           nominationsCloseAt={event.nominationsCloseAt?.toISOString() ?? null}
           opensAt={event.votingOpensAt?.toISOString() ?? null}
           closesAt={event.votingClosesAt?.toISOString() ?? null}

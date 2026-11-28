@@ -82,6 +82,8 @@ export interface PhaseContext {
   /** El notario ya subió sus llaves públicas (Fase 2). */
   hasNominationKey: boolean;
   hasVoteKey: boolean;
+  /** Las nominaciones abren solas a esa hora si no falta nada (opcional). */
+  nominationsOpenAt?: Date | null;
   nominationsCloseAt: Date | null;
   votingOpensAt: Date | null;
   votingClosesAt: Date | null;

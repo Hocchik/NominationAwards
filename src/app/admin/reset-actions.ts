@@ -30,7 +30,14 @@ export async function resetEventAction(_prev: ResetState, formData: FormData): P
     prisma.category.updateMany({ where: { eventId: event.id }, data: { activeForVote: false, revealed: false } }),
     prisma.event.update({
       where: { id: event.id },
-      data: { phase: "SETUP", nominationPublicKey: null, votePublicKey: null, notarySetupTokenHash: null },
+      data: {
+        phase: "SETUP",
+        nominationPublicKey: null,
+        votePublicKey: null,
+        notarySetupTokenHash: null,
+        // Una apertura que ya pasó volvería a abrir la sala apenas hubiera llaves.
+        ...(event.nominationsOpenAt && event.nominationsOpenAt <= new Date() && { nominationsOpenAt: null }),
+      },
     }),
   ]);
   refresh();
@@ -57,6 +64,7 @@ export async function wipeEventAction(_prev: ResetState, formData: FormData): Pr
         nominationPublicKey: null,
         votePublicKey: null,
         notarySetupTokenHash: null,
+        nominationsOpenAt: null,
         nominationsCloseAt: null,
         votingOpensAt: null,
         votingClosesAt: null,

@@ -30,6 +30,7 @@ import {
   categorySchema,
   eventNameSchema,
   eventSettingsSchema,
+  durationHoursSchema,
   scheduleSchema,
 } from "@/lib/event/schemas";
 import type { FormState } from "@/lib/forms";
@@ -150,26 +151,51 @@ export async function updateScheduleAction(
   // se cerraron antes con el botón, la hora programada (aún futura) no debe
   // impedir abrir la votación antes de esa hora.
   const closeEditable = canEditNominationsClose(event.phase);
+  // La apertura solo se programa en Preparación; después queda la hora real.
+  const openEditable = event.phase === "SETUP";
+  const fail = (field: string, message: string): FormState => ({
+    ok: false,
+    errors: { [field]: [message] },
+    values: formValues(formData),
+  });
+
+  // Las nominaciones se programan como «abren a tal hora y duran tanto»: el
+  // cierre se calcula aquí, desde la apertura.
+  const openInput = openEditable ? String(formData.get("nominationsOpenAt") ?? "") : (event.nominationsOpenAt?.toISOString() ?? "");
+  const hours = closeEditable ? durationHoursSchema.safeParse(formData.get("nominationsHours") ?? "") : null;
+  if (hours && !hours.success) return fail("nominationsHours", hours.error.issues[0]?.message ?? "Duración no válida.");
+  const openDate = openInput ? new Date(openInput) : null;
+  if (hours?.data && !openDate) return fail("nominationsOpenAt", "Pon primero cuándo abren las nominaciones.");
+  const closeInput =
+    hours?.data && openDate && !Number.isNaN(openDate.getTime())
+      ? new Date(openDate.getTime() + hours.data * 3_600_000).toISOString()
+      : "";
+
   const parsed = scheduleSchema.safeParse({
-    nominationsCloseAt: closeEditable ? (formData.get("nominationsCloseAt") ?? "") : "",
+    nominationsOpenAt: openInput,
+    nominationsCloseAt: closeInput,
     votingOpensAt: formData.get("votingOpensAt") ?? "",
     votingClosesAt: formData.get("votingClosesAt") ?? "",
   });
   if (!parsed.success) return fieldErrors(parsed.error, formData);
 
-  const { nominationsCloseAt, ...voting } = parsed.data;
-  // Una hora ya pasada cerraría las nominaciones al instante, y eso no se deshace.
-  if (closeEditable && nominationsCloseAt && nominationsCloseAt <= new Date()) {
-    return {
-      ok: false,
-      errors: { nominationsCloseAt: ["Elige una hora futura. Para cerrar ahora, usa el botón de fases."] },
-      values: formValues(formData),
-    };
+  const { nominationsOpenAt, nominationsCloseAt, ...voting } = parsed.data;
+  const now = new Date();
+  // Una hora ya pasada abriría o cerraría las nominaciones al instante.
+  if (openEditable && nominationsOpenAt && nominationsOpenAt <= now) {
+    return fail("nominationsOpenAt", "Elige una hora futura. Para abrir ahora, usa el botón de fases.");
+  }
+  if (closeEditable && nominationsCloseAt && nominationsCloseAt <= now) {
+    return fail("nominationsHours", "Con esa duración ya habrían cerrado. Para cerrar ahora, usa el botón de fases.");
   }
 
   await prisma.event.update({
     where: { id: event.id },
-    data: closeEditable ? { ...voting, nominationsCloseAt } : voting,
+    data: {
+      ...voting,
+      ...(closeEditable && { nominationsCloseAt }),
+      ...(openEditable && { nominationsOpenAt }),
+    },
   });
   refresh();
   return { ok: true, message: "Horario guardado." };
@@ -201,6 +227,14 @@ export async function advancePhaseAction(
   // sus sobres pierden el nombre en la misma transacción (regla 2).
   if (!(await movePhase(event.id, from.data, to))) {
     return { ok: false, message: "La fase cambió mientras tanto. Recarga la página." };
+  }
+  // Abiertas a mano antes de la hora programada: queda la hora real de apertura
+  // (la de cierre no cambia).
+  if (to === "NOMINATIONS") {
+    const now = new Date();
+    if (!event.nominationsOpenAt || event.nominationsOpenAt > now) {
+      await prisma.event.update({ where: { id: event.id }, data: { nominationsOpenAt: now } });
+    }
   }
   refresh();
   return { ok: true, message: `Ahora: ${PHASE_LABELS[to]}.` };

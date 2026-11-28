@@ -67,6 +67,7 @@ model Event {
   nominationPublicKey  String?
   votePublicKey        String?
   notarySetupTokenHash String?
+  nominationsOpenAt    DateTime? // a esa hora las nominaciones abren solas (si todo está listo)
   nominationsCloseAt   DateTime? // a esa hora las nominaciones cierran solas
   votingOpensAt        DateTime?
   votingClosesAt       DateTime?

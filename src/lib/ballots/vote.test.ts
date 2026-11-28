@@ -49,7 +49,7 @@ describe("papeleta de voto", () => {
 describe("horario de la votación", () => {
   const opens = new Date("2026-11-22T23:00:00Z");
   const closes = new Date("2026-11-23T07:00:00Z");
-  const base = { nominationsCloseAt: null, votingOpensAt: opens, votingClosesAt: closes, readyToOpen: true };
+  const base = { nominationsOpenAt: null, nominationsCloseAt: null, votingOpensAt: opens, votingClosesAt: closes, readyToNominate: false, readyToOpen: true };
 
   it("abre sola a la hora programada", () => {
     expect(scheduledPhase({ ...base, phase: "FINALISTS_READY", now: new Date("2026-11-22T22:59:59Z") })).toBeNull();

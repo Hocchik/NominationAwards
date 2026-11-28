@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { connection } from "next/server";
 import type { Event } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import type { PhaseContext } from "./phases";
+import { getAdvanceBlockers, type PhaseContext } from "./phases";
 import { scheduledPhase } from "./schedule";
 import { movePhase } from "./transition";
 
@@ -22,20 +22,31 @@ export async function getCurrentEvent(): Promise<Event | null> {
  */
 export async function applySchedule(event: Event): Promise<Event> {
   const scheduled =
-    event.phase === "NOMINATIONS"
-      ? Boolean(event.nominationsCloseAt)
-      : (event.phase === "FINALISTS_READY" || event.phase === "VOTING") &&
-        Boolean(event.votingOpensAt || event.votingClosesAt);
+    event.phase === "SETUP"
+      ? Boolean(event.nominationsOpenAt)
+      : event.phase === "NOMINATIONS"
+        ? Boolean(event.nominationsCloseAt)
+        : (event.phase === "FINALISTS_READY" || event.phase === "VOTING") &&
+          Boolean(event.votingOpensAt || event.votingClosesAt);
   if (!scheduled) return event;
 
   await connection(); // la hora se lee en cada petición, nunca en el prerender
+  const now = new Date();
+  // Las mismas condiciones que pide el botón para abrir la sala.
+  const readyToNominate =
+    event.phase === "SETUP" &&
+    event.nominationsOpenAt !== null &&
+    now >= event.nominationsOpenAt &&
+    getAdvanceBlockers(await getPhaseContext(event)).length === 0;
   const readyToOpen =
     event.phase === "FINALISTS_READY" &&
     Boolean(event.votePublicKey) &&
     (await prisma.category.count({ where: { eventId: event.id, activeForVote: true } })) > 0;
   const next = scheduledPhase({
     phase: event.phase,
-    now: new Date(),
+    now,
+    readyToNominate,
+    nominationsOpenAt: event.nominationsOpenAt,
     nominationsCloseAt: event.nominationsCloseAt,
     votingOpensAt: event.votingOpensAt,
     votingClosesAt: event.votingClosesAt,
@@ -85,6 +96,7 @@ export async function getPhaseContext(event: Event): Promise<PhaseContext> {
     maxPrizeCategories: event.maxPrizeCategories,
     hasNominationKey: Boolean(event.nominationPublicKey),
     hasVoteKey: Boolean(event.votePublicKey),
+    nominationsOpenAt: event.nominationsOpenAt,
     nominationsCloseAt: event.nominationsCloseAt,
     votingOpensAt: event.votingOpensAt,
     votingClosesAt: event.votingClosesAt,

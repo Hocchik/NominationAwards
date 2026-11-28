@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { FormMessage } from "@/components/ui/Field";
+import { LocalDateTime } from "@/components/ui/LocalDateTime";
 import type { EventPhase } from "@/generated/prisma/enums";
 import { cn } from "@/lib/cn";
 import {
@@ -21,9 +22,11 @@ interface PhaseControlProps {
   phase: EventPhase;
   /** Lo que falta para avanzar (calculado en el servidor). */
   blockers: string[];
+  /** En Preparación: cuándo abren solas las nominaciones, si está programado. */
+  opensAt?: string | null;
 }
 
-export function PhaseControl({ phase, blockers }: PhaseControlProps) {
+export function PhaseControl({ phase, blockers, opensAt }: PhaseControlProps) {
   const [confirming, setConfirming] = useState(false);
   const [state, formAction, pending] = useActionState(
     async (prev: FormState, formData: FormData) => {
@@ -74,6 +77,15 @@ export function PhaseControl({ phase, blockers }: PhaseControlProps) {
         </p>
       )}
       {mode === "end" && <p className="text-sm text-ink-soft">El evento terminó.</p>}
+
+      {phase === "SETUP" && opensAt && (
+        <p role="status" className="border-l-[3px] border-copper bg-raised px-4 py-3 text-sm">
+          Las nominaciones abren solas el <strong><LocalDateTime iso={opensAt} /></strong>
+          {blockers.length > 0
+            ? ", pero no van a abrir mientras falte algo de la lista de abajo."
+            : ". Ya está todo listo; también puedes abrirlas antes con el botón."}
+        </p>
+      )}
 
       {mode === "button" && next && (
         <div className="space-y-4">

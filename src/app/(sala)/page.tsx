@@ -39,9 +39,17 @@ async function Home() {
   const event = await getCurrentEvent();
   const view = event ? homeView(event.phase) : "closed";
   if (!event || view === "closed") {
+    // Apertura programada: cuenta regresiva (al llegar a cero la página se
+    // recarga y, si todo está listo, la sala abre sola).
+    const opensAt = event?.nominationsOpenAt && event.nominationsOpenAt > new Date() ? event.nominationsOpenAt : null;
     return (
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-10">
-        <SalaNotice title="La sala todavía no abre" text="Vuelve cuando el organizador avise que empiezan las nominaciones." back={false}>
+        <SalaNotice
+          title="La sala todavía no abre"
+          text={opensAt ? "Las nominaciones empiezan pronto: vuelve a esta misma página cuando termine la cuenta." : "Vuelve cuando el organizador avise que empiezan las nominaciones."}
+          back={false}
+        >
+          {opensAt && <Countdown title="Las nominaciones abren en" target={opensAt.toISOString()} />}
           {/* Mientras tanto: probar cómo será, sin evento, y ver el sistema de diseño */}
           <p className="text-sm text-ink-soft">Mientras tanto, puedes ver cómo funciona con un grupo de ejemplo:</p>
           <div className="flex flex-wrap gap-3 pt-1">
