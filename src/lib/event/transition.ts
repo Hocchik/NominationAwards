@@ -15,6 +15,9 @@ type Db = Prisma.TransactionClient | typeof prisma;
 export async function unlinkClosedUrns(db: Db, eventId: string, phase: EventPhase): Promise<void> {
   const urns = closedUrns(phase);
   if (urns.length === 0) return;
+  // Los sobres apartados por un reseteo ya no se pueden devolver: se botan sin
+  // abrirlos y nunca llegan a contarse.
+  await db.ballot.deleteMany({ where: { eventId, phase: { in: urns }, setAside: true } });
   await db.ballot.updateMany({
     where: { eventId, phase: { in: urns }, participantId: { not: null } },
     data: { participantId: null },

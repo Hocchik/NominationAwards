@@ -61,7 +61,7 @@ async function ClosingPanel() {
   const [categories, participants, ballotCount] = await Promise.all([
     getCategories(event.id),
     prisma.participant.findMany({ where: { eventId: event.id }, select: { id: true, displayName: true } }),
-    prisma.ballot.count({ where: { eventId: event.id, phase: "NOMINATION" } }),
+    prisma.ballot.count({ where: { eventId: event.id, phase: "NOMINATION", setAside: false } }),
   ]);
 
   return (

@@ -52,6 +52,18 @@ async function ParticipantsPanel() {
   const voted = guests.filter((p) => p.hasVoted).length;
   const editable = canManageParticipants(event.phase);
   const urn = openUrn(event.phase);
+  // Quién tiene un sobre apartado por un reseteo (se puede deshacer): solo en
+  // la urna abierta, que es la única cuyos sobres llevan nombre (regla 2).
+  const setAside = urn
+    ? new Set(
+        (
+          await prisma.ballot.findMany({
+            where: { eventId: event.id, phase: urn, setAside: true, participantId: { not: null } },
+            select: { participantId: true },
+          })
+        ).map((b) => b.participantId),
+      )
+    : new Set<string | null>();
 
   return (
     <div className="space-y-6">
@@ -82,7 +94,7 @@ async function ParticipantsPanel() {
         title={`Lista de invitados (${guests.length})`}
         description={
           urn
-            ? `Si alguien ${urn === "VOTE" ? "votó" : "nominó"} con el nombre de otra persona, usa «Resetear»: su sobre se bota sin abrirlo y la persona real puede volver a hacerlo. Al cerrar, los sobres pierden el nombre y ya no se puede resetear.`
+            ? `Si alguien ${urn === "VOTE" ? "votó" : "nominó"} con el nombre de otra persona, usa «Resetear»: su sobre se aparta sin abrirlo y la persona real puede volver a hacerlo. Si te equivocaste, «Deshacer reseteo» lo devuelve mientras esa persona no haya enviado otro. Al cerrar, los sobres apartados se botan, los demás pierden el nombre y ya no se puede resetear.`
             : undefined
         }
       >
@@ -91,7 +103,7 @@ async function ParticipantsPanel() {
         ) : (
           <ul>
             {guests.map((p) => (
-              <ParticipantRow key={p.id} p={p} openUrn={urn} editable={editable} />
+              <ParticipantRow key={p.id} p={p} openUrn={urn} editable={editable} canUndoReset={setAside.has(p.id)} />
             ))}
           </ul>
         )}

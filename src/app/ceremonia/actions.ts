@@ -24,7 +24,7 @@ export async function getVoteBallotsAction(): Promise<
   await unlinkClosedUrns(prisma, event.id, event.phase);
   // Orden por id (UUID aleatorio), nunca por orden de llegada (regla 9).
   const ballots = await prisma.ballot.findMany({
-    where: { eventId: event.id, phase: "VOTE" },
+    where: { eventId: event.id, phase: "VOTE", setAside: false }, // los apartados nunca se abren
     select: { ciphertext: true },
     orderBy: { id: "asc" },
   });

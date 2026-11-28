@@ -6,7 +6,7 @@ import type { BallotPhase } from "@/generated/prisma/enums";
 import { cn } from "@/lib/cn";
 import { initials } from "@/lib/initials";
 import { resizeToJpeg } from "@/lib/photos";
-import { removeGuestAction, resetBallotAction, setAliasesAction, setGuestPhotoAction } from "../participant-actions";
+import { removeGuestAction, resetBallotAction, setAliasesAction, setGuestPhotoAction, undoResetAction } from "../participant-actions";
 
 export interface ParticipantRowData {
   id: string;
@@ -33,15 +33,31 @@ export function ParticipantRow({
   p,
   openUrn,
   editable,
+  canUndoReset = false,
 }: {
   p: ParticipantRowData;
   /** Urna abierta ahora (se puede resetear un envío en ella), o null. */
   openUrn: BallotPhase | null;
   editable: boolean;
+  /** Un reseteo le apartó el sobre y todavía no envió otro: se puede deshacer. */
+  canUndoReset?: boolean;
 }) {
   const [confirming, setConfirming] = useState<Confirming>(null);
   const [error, setError] = useState<string | null>(null);
   const [photoPending, startPhoto] = useTransition();
+  const [undoPending, startUndo] = useTransition();
+
+  function undoReset() {
+    if (!openUrn) return;
+    setError(null);
+    startUndo(async () => {
+      const formData = new FormData();
+      formData.set("id", p.id);
+      formData.set("phase", openUrn);
+      const result = await undoResetAction(formData);
+      if (!result.ok) setError(result.message ?? "No se pudo deshacer.");
+    });
+  }
 
   function savePhoto(url: string | null) {
     setError(null);
@@ -56,8 +72,8 @@ export function ParticipantRow({
   const confirmText =
     confirming === "reset" && words
       ? words.noun === "voto"
-        ? `¿Botar el voto de ${p.displayName} sin abrirlo? Podrá votar de nuevo desde la sala.`
-        : `¿Botar la nominación de ${p.displayName} sin abrirla? Podrá nominar de nuevo desde la sala.`
+        ? `¿Resetear el voto de ${p.displayName}? Su sobre se aparta sin abrirse y podrá votar de nuevo desde la sala. Si te equivocas, puedes deshacerlo mientras no vote otra vez.`
+        : `¿Resetear la nominación de ${p.displayName}? Su sobre se aparta sin abrirse y podrá nominar de nuevo desde la sala. Si te equivocas, puedes deshacerlo mientras no nomine otra vez.`
       : `¿Quitar a ${p.displayName} de la lista?${sentInOpenUrn && words ? ` Su ${words.noun} también se bota.` : ""}`;
 
   return (
@@ -107,6 +123,11 @@ export function ParticipantRow({
         {sentInOpenUrn && words && (
           <span className="bg-ink px-2 py-0.5 font-display text-[10px] font-bold tracking-[0.12em] text-sheet uppercase">
             Bloqueado · ya {words.noun === "voto" ? "votó" : "nominó"}
+          </span>
+        )}
+        {canUndoReset && !sentInOpenUrn && (
+          <span className="border border-ink px-2 py-0.5 font-display text-[10px] font-bold tracking-[0.12em] uppercase">
+            Reseteado · sobre apartado
           </span>
         )}
         <span className="ml-auto flex gap-4 text-sm text-ink-soft">
@@ -180,6 +201,11 @@ export function ParticipantRow({
             {sentInOpenUrn && words && (
               <Button variant="secondary" onClick={() => setConfirming("reset")}>
                 Resetear {words.noun}
+              </Button>
+            )}
+            {canUndoReset && !sentInOpenUrn && (
+              <Button variant="secondary" onClick={undoReset} disabled={undoPending}>
+                {undoPending ? "Devolviendo…" : "Deshacer reseteo"}
               </Button>
             )}
             <Button variant="ghost" onClick={() => setConfirming("aliases")}>

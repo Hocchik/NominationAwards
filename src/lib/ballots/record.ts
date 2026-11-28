@@ -47,6 +47,12 @@ export async function recordBallot(input: {
       });
       if (marked.count !== 1) throw new Rejected("already-sent");
 
+      // Si un reseteo le dejó un sobre apartado, con esta papeleta nueva ya no
+      // se puede deshacer: se bota sin abrirlo (nunca hay dos papeletas suyas).
+      await tx.ballot.deleteMany({
+        where: { eventId: input.eventId, phase: input.phase, participantId: input.participantId, setAside: true },
+      });
+
       await tx.ballot.create({
         data: {
           eventId: input.eventId,
@@ -66,12 +72,15 @@ export async function recordBallot(input: {
 export type DiscardResult = { ok: true } | { ok: false; reason: "closed" | "not-found" };
 
 /**
- * Bota el sobre de una persona mientras la urna sigue abierta (el admin lo
+ * Aparta el sobre de una persona mientras la urna sigue abierta (el admin lo
  * usa si alguien votó en nombre de otro). En la misma transacción la deja
  * volver a enviar y cierra las sesiones abiertas con su nombre, para que la
  * persona real entre de nuevo y vote.
  *
- * El admin nunca ve el contenido del sobre: solo lo bota sin abrirlo.
+ * El sobre apartado no se abre ni se cuenta. Si fue un error, «Deshacer
+ * reseteo» lo devuelve (restoreBallot) mientras la persona no haya enviado
+ * otro; si envía otro, o cierra la urna, se borra (decisión del usuario,
+ * 2026-11-28). El admin nunca ve el contenido del sobre.
  */
 export async function discardBallot(input: {
   eventId: string;
@@ -85,8 +94,9 @@ export async function discardBallot(input: {
       });
       if (open !== 1) throw new Rejected("closed");
 
-      const removed = await tx.ballot.deleteMany({
-        where: { eventId: input.eventId, phase: input.phase, participantId: input.participantId },
+      const removed = await tx.ballot.updateMany({
+        where: { eventId: input.eventId, phase: input.phase, participantId: input.participantId, setAside: false },
+        data: { setAside: true },
       });
       // Sin su sobre no se puede devolver el envío: quedarían dos papeletas suyas.
       if (removed.count !== 1) throw new Rejected("not-found");
@@ -99,6 +109,48 @@ export async function discardBallot(input: {
     return { ok: true };
   } catch (error) {
     if (error instanceof Rejected) return { ok: false, reason: error.reason as "closed" | "not-found" };
+    throw error;
+  }
+}
+
+export type RestoreResult = { ok: true } | { ok: false; reason: "closed" | "already-sent" | "not-found" };
+
+/**
+ * «Deshacer reseteo»: devuelve a la urna, tal cual y sin abrirlo, el sobre que
+ * un reseteo apartó, y la persona vuelve a quedar como que ya envió. Solo
+ * mientras la urna sigue abierta y la persona no haya enviado otro.
+ */
+export async function restoreBallot(input: {
+  eventId: string;
+  participantId: string;
+  phase: BallotPhase;
+}): Promise<RestoreResult> {
+  try {
+    await prisma.$transaction(async (tx) => {
+      const open = await tx.event.count({
+        where: { id: input.eventId, phase: PHASE_OPEN[input.phase] },
+      });
+      if (open !== 1) throw new Rejected("closed");
+
+      // Mismo candado que el envío: si a la vez la persona está enviando otra
+      // papeleta, solo una de las dos operaciones pasa.
+      const marked = await tx.participant.updateMany({
+        where: { id: input.participantId, eventId: input.eventId, ...NOT_SENT[input.phase] },
+        data: SENT[input.phase],
+      });
+      if (marked.count !== 1) throw new Rejected("already-sent");
+
+      const restored = await tx.ballot.updateMany({
+        where: { eventId: input.eventId, phase: input.phase, participantId: input.participantId, setAside: true },
+        data: { setAside: false },
+      });
+      if (restored.count !== 1) throw new Rejected("not-found");
+    });
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof Rejected) {
+      return { ok: false, reason: error.reason as "closed" | "already-sent" | "not-found" };
+    }
     throw error;
   }
 }

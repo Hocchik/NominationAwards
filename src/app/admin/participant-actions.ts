@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/admin";
-import { discardBallot, removeGuest } from "@/lib/ballots/record";
+import { discardBallot, removeGuest, restoreBallot } from "@/lib/ballots/record";
 import { prisma } from "@/lib/db";
 import { getCurrentEvent } from "@/lib/event/queries";
 import { isBefore } from "@/lib/event/phases";
@@ -121,6 +121,29 @@ export async function resetBallotAction(formData: FormData): Promise<{ ok: boole
       result.reason === "closed"
         ? "Esa urna ya cerró: los sobres perdieron el nombre y ya no se puede resetear (regla de anonimato)."
         : "No se encontró su sobre: puede que ya se haya reseteado. Recarga la página.",
+  };
+}
+
+/**
+ * «Deshacer reseteo»: devuelve a la urna, sin abrirlo, el sobre que apartó un
+ * reseteo. Solo si la urna sigue abierta y la persona no envió otro.
+ */
+export async function undoResetAction(formData: FormData): Promise<{ ok: boolean; message?: string }> {
+  const event = await editableEvent();
+  const parsed = resetSchema.safeParse({ id: formData.get("id"), phase: formData.get("phase") });
+  if (!event || !parsed.success) return { ok: false, message: "La lista ya no se puede modificar." };
+  const result = await restoreBallot({ eventId: event.id, participantId: parsed.data.id, phase: parsed.data.phase });
+  refresh();
+  if (result.ok) return { ok: true };
+  const noun = parsed.data.phase === "VOTE" ? "voto" : "nominación";
+  return {
+    ok: false,
+    message:
+      result.reason === "closed"
+        ? "Esa urna ya cerró: el sobre apartado se botó y ya no se puede deshacer."
+        : result.reason === "already-sent"
+          ? `Ya envió una ${noun} nueva: esa es la que cuenta y el sobre apartado se botó.`
+          : "No se encontró el sobre apartado. Recarga la página.",
   };
 }
 

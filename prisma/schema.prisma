@@ -163,6 +163,10 @@ model Ballot {
   // una persona si votó otra en su nombre. Se borra (null) en la misma
   // transacción que cierra la fase, antes de que el notario abra la urna.
   participantId String?
+  // Sobre apartado por un reseteo del admin: sin abrir y fuera de la cuenta.
+  // Vuelve a la urna con «Deshacer reseteo»; se borra si la persona envía de
+  // nuevo o al cerrar la urna (nunca se abre ni se cuenta).
+  setAside      Boolean     @default(false)
   // SIN createdAt/updatedAt, SIN IP (regla de anonimato 2).
   // Al leer: ordenar por id o barajar, nunca por orden físico (regla 9).
 
