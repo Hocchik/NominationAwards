@@ -43,7 +43,12 @@ interface ChosenFinalist {
   participantId: string | null;
   partnerParticipantId: string | null;
   optionId: string | null;
+  /** Quién dijo la frase (texto libre con autor); si es del grupo, también va en participantId. */
+  authorName: string | null;
 }
+
+/** «La frase» — Autor, para las listas del cierre. */
+const withAuthor = (name: string, author: string | null | undefined) => (author ? `«${name}» — ${author}` : name);
 
 type Step = "key" | "unify" | "finalists";
 
@@ -93,6 +98,8 @@ export function ClosingFlow({
   // Texto libre, por categoría: qué variantes son lo mismo y cómo se verá cada grupo.
   const [textMerges, setTextMerges] = useState<Record<string, Record<NomineeKey, NomineeKey>>>({});
   const [textNames, setTextNames] = useState<Record<string, Record<NomineeKey, string>>>({});
+  // Cómo se escribe el autor de fuera de cada grupo (los del grupo van con su nombre de la lista).
+  const [textAuthors, setTextAuthors] = useState<Record<string, Record<NomineeKey, string>>>({});
   const [ties, setTies] = useState<Record<string, TieChoiceValue>>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -162,17 +169,21 @@ export function ClosingFlow({
     if (!tally) return [];
     return categories.map((category) => {
       if (category.nomineeKind === "DIRECT") {
-        const list = category.directOptions.map((o) => ({ name: o.label, participantId: null, partnerParticipantId: null, optionId: o.id }));
+        const list = category.directOptions.map((o) => ({ name: o.label, participantId: null, partnerParticipantId: null, optionId: o.id, authorName: null }));
         return { category, list: list.sort(byName), sure: [], tied: [] };
       }
       const text = category.nomineeKind === "TEXT";
       const names = textNames[category.id] ?? {};
+      const authorNames = textAuthors[category.id] ?? {};
       const toFinalist = (key: NomineeKey): ChosenFinalist | null => {
         const entry = tally.entries[key];
         if (!entry) return null;
-        if (!text) return entry;
+        if (!text) return { ...entry, authorName: null };
         const name = (names[key] ?? entry.name).trim() || entry.name;
-        return { name, participantId: null, partnerParticipantId: null, optionId: null };
+        // El autor de la frase: si es del grupo va como participantId (su foto, y no puede votarse).
+        const author = entry.author;
+        const authorName = author ? (author.participantId ? author.name : (authorNames[key] ?? author.name).trim() || author.name) : null;
+        return { name, participantId: author?.participantId ?? null, partnerParticipantId: null, optionId: null, authorName };
       };
       const counts = countMerged(tally, category.id, text ? (textMerges[category.id] ?? {}) : merges);
       const { sure, tied } = splitAtCut(counts, category.finalistCount);
@@ -185,14 +196,23 @@ export function ClosingFlow({
       return {
         category,
         list,
-        sure: sure.map((key) => toFinalist(key)?.name ?? "").filter(Boolean).sort((a, b) => a.localeCompare(b, "es")),
+        sure: sure
+          .map((key) => {
+            const f = toFinalist(key);
+            return f ? withAuthor(f.name, f.authorName) : "";
+          })
+          .filter(Boolean)
+          .sort((a, b) => a.localeCompare(b, "es")),
         tied: tied
-          .map((key) => ({ key, name: toFinalist(key)?.name ?? "" }))
+          .map((key) => {
+            const f = toFinalist(key);
+            return { key, name: f ? withAuthor(f.name, f.authorName) : "" };
+          })
           .filter((t) => t.name)
           .sort(byName),
       };
     });
-  }, [tally, merges, categories, textMerges, textNames, ties]);
+  }, [tally, merges, categories, textMerges, textNames, textAuthors, ties]);
 
   // Elegir entre empatados sin marcar a nadie (o pasando de 5) dejaría la categoría mal armada.
   const pendingTie = finalists.find(({ category, sure, tied }) => {
@@ -218,6 +238,7 @@ export function ClosingFlow({
             participantId: entry.participantId,
             partnerParticipantId: entry.partnerParticipantId,
             optionId: entry.optionId,
+            authorName: entry.authorName?.slice(0, 80) ?? null,
           })),
         })),
       );
@@ -269,10 +290,12 @@ export function ClosingFlow({
           <div className="space-y-1">
             <h2 className="text-lg font-semibold">2. Unifica nombres repetidos</h2>
             <p className="text-sm text-ink-soft">
-              Todo lo que escribió el grupo, en orden alfabético y sin conteos ni autor. Si dos son
-              la misma persona o la misma frase (por ejemplo, «Profe Ramírez» e «Ing. Ramírez»),
-              une uno con el otro: sus nominaciones se suman y una papeleta que puso las dos cuenta
-              una sola vez. Después el sistema saca los finalistas solo.
+              Todo lo que escribió el grupo, en orden alfabético y sin conteos ni quién lo escribió. Si
+              dos son la misma persona o la misma frase (por ejemplo, «Profe Ramírez» e «Ing.
+              Ramírez»), une uno con el otro: sus nominaciones se suman y una papeleta que puso las
+              dos cuenta una sola vez. Si la misma frase llegó con dos autores distintos, une la que
+              está mal a la correcta: queda el autor de la que eliges. Después el sistema saca los
+              finalistas solo.
             </p>
             {unreadable > 0 && (
               <p className="text-sm text-danger">
@@ -287,8 +310,10 @@ export function ClosingFlow({
               entries={textEntries(tally, category.id)}
               merges={textMerges[category.id] ?? {}}
               names={textNames[category.id] ?? {}}
+              authors={textAuthors[category.id] ?? {}}
               onMerge={(next) => setTextMerges((prev) => ({ ...prev, [category.id]: next }))}
               onRename={(next) => setTextNames((prev) => ({ ...prev, [category.id]: next }))}
+              onRenameAuthor={(next) => setTextAuthors((prev) => ({ ...prev, [category.id]: next }))}
             />
           ))}
           {hasExternal && <h3 className="font-semibold">Personas de fuera del grupo</h3>}
@@ -373,7 +398,7 @@ export function ClosingFlow({
                 </div>
                 <p className="mt-1 text-sm text-ink-soft">
                   {list.length
-                    ? list.map((e) => e.name).join(" · ")
+                    ? list.map((e) => withAuthor(e.name, e.authorName)).join(" · ")
                     : category.nomineeKind === "DIRECT"
                       ? "Todavía no cargaste las opciones de esta categoría en Categorías."
                       : "Sin nominaciones: no tendrá finalistas."}
@@ -426,18 +451,28 @@ function TextGroups({
   entries,
   merges,
   names,
+  authors,
   onMerge,
   onRename,
+  onRenameAuthor,
 }: {
   title: string;
-  entries: { key: string; name: string }[];
+  entries: { key: string; name: string; author?: { name: string; participantId: string | null } }[];
   merges: Record<string, string>;
   names: Record<string, string>;
+  /** Cómo se escribe el autor de fuera de cada grupo. */
+  authors: Record<string, string>;
   onMerge: (merges: Record<string, string>) => void;
   onRename: (names: Record<string, string>) => void;
+  onRenameAuthor: (authors: Record<string, string>) => void;
 }) {
   const groups = new Set(entries.map((entry) => resolveMerge(entry.key, merges))).size;
-  const nameOf = (key: string) => names[key] ?? entries.find((entry) => entry.key === key)?.name ?? "";
+  const find = (key: string) => entries.find((entry) => entry.key === key);
+  const nameOf = (key: string) => names[key] ?? find(key)?.name ?? "";
+  const authorOf = (key: string) => {
+    const author = find(key)?.author;
+    return author ? (author.participantId ? author.name : (authors[key] ?? author.name)) : null;
+  };
   return (
     <section className="space-y-2 border border-line px-4 py-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -455,7 +490,16 @@ function TextGroups({
             const head = target === entry.key;
             return (
               <li key={entry.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
-                <span className={head ? "min-w-40 flex-1 font-medium" : "min-w-40 flex-1 text-ink-soft"}>«{entry.name}»</span>
+                <span className={head ? "min-w-40 flex-1 font-medium" : "min-w-40 flex-1 text-ink-soft"}>
+                  «{entry.name}»
+                  {entry.author && (
+                    <span className="text-sm font-normal text-ink-soft">
+                      {" "}
+                      — {entry.author.name}
+                      {!entry.author.participantId && " (de fuera)"}
+                    </span>
+                  )}
+                </span>
                 <label className="flex items-center gap-2 text-sm">
                   <span className="text-ink-soft">Es lo mismo que</span>
                   <select
@@ -475,7 +519,7 @@ function TextGroups({
                       .filter((other) => other.key !== entry.key)
                       .map((other) => (
                         <option key={other.key} value={other.key} className="bg-bg">
-                          {other.name}
+                          {other.author ? `${other.name} — ${other.author.name}` : other.name}
                         </option>
                       ))}
                   </select>
@@ -491,7 +535,18 @@ function TextGroups({
                     />
                   </label>
                 ) : (
-                  <span className="w-full text-xs text-ink-soft">Se cuenta como «{nameOf(target)}».</span>
+                  <span className="w-full text-xs text-ink-soft">Se cuenta como «{nameOf(target)}»{authorOf(target) && ` — ${authorOf(target)}`}.</span>
+                )}
+                {head && entry.author && !entry.author.participantId && (
+                  <label className="flex w-full items-center gap-2 text-xs text-ink-soft">
+                    <span className="shrink-0">La dijo</span>
+                    <input
+                      value={authorOf(entry.key) ?? ""}
+                      maxLength={80}
+                      onChange={(event) => onRenameAuthor({ ...authors, [entry.key]: event.target.value })}
+                      className="min-h-11 w-full border border-line bg-sheet px-3 text-sm text-ink sm:w-80"
+                    />
+                  </label>
                 )}
               </li>
             );

@@ -20,6 +20,7 @@ const categories = DEMO_CATEGORIES.map((c) => ({
   maxPicks: c.maxPicks,
   minPicks: c.minPicks,
   allowExternal: c.allowExternal,
+  requireAuthor: c.requireAuthor,
   options: c.options.map((o) => ({ id: o.id, label: o.label, blurb: o.blurb, photoUrl: null })),
 }));
 
@@ -62,6 +63,7 @@ export function DemoNominate() {
       publicKey={keys.publicKey}
       ballotBytes={nominationBallotBytes(DEMO_CATEGORIES)}
       selfName={self.name}
+      self={DEMO_CANDIDATES.find((p) => p.id === self.id)}
       onSubmit={async () => {
         // Ya va sellada con la llave del demo; no sale del navegador. La pausa
         // deja ver la carga, como cuando se envía en el evento real.
@@ -75,6 +77,9 @@ export function DemoNominate() {
         const others = DEMO_CANDIDATES.filter((p) => p.id !== self.id);
         return Object.fromEntries(
           categories.map((c): [string, Nominee[]] => {
+            if (c.nomineeKind === "TEXT" && c.requireAuthor) {
+              return [c.id, [{ type: "text", text: "Ya estoy llegando", by: { type: "participant", id: pickRandom(DEMO_CANDIDATES, 1)[0]!.id } }]];
+            }
             if (c.nomineeKind === "TEXT") {
               return [c.id, [{ type: "text", text: "Ing. Ramírez" }]];
             }

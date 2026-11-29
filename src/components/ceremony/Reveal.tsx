@@ -79,7 +79,7 @@ function Photo({ finalist, initialsSize }: { finalist: StageFinalist; initialsSi
               <span className="rv-split" />
             </>
           ) : (
-            <PhotoOrInitials photoUrl={finalist.photoUrl} name={finalist.name} size={initialsSize} />
+            <PhotoOrInitials photoUrl={finalist.photoUrl} name={finalist.author ?? finalist.name} size={initialsSize} />
           )}
         </span>
       </span>
@@ -175,7 +175,12 @@ export function RevealScene({
   const isOption = single?.kind === "option";
   // En la ceremonia no se usan apodos (decisión del usuario, 2026-11-25): se felicita por el nombre.
   const pair = single?.kind === "pair";
-  const firstName = single && !isOption && !pair && !single.external ? single.name.split(/\s+/)[0] : null;
+  // En una frase se felicita a quien la dijo, si es del grupo.
+  const firstName = !single || single.external
+    ? null
+    : single.author
+      ? single.author.split(/\s+/)[0]
+      : !isOption && !pair ? single.name.split(/\s+/)[0] : null;
   // Cuántas personas ganan: una pareja son dos; un empate de parejas, más de dos.
   const people = winners.reduce((sum, w) => sum + (w.kind === "pair" ? 2 : 1), 0);
   const cheer =
@@ -185,7 +190,7 @@ export function RevealScene({
   const followers = finalists
     .filter((f) => places[f.id])
     .sort((a, b) => places[a.id]! - places[b.id]!)
-    .map((f) => ({ id: f.id, name: f.name, place: places[f.id]! }));
+    .map((f) => ({ id: f.id, name: f.name, author: f.author, place: places[f.id]! }));
 
   // Banderines y confeti: el acento de la categoría, la tinta y el otro acento.
   const other = prize ? "var(--sage)" : "var(--copper)";
@@ -215,10 +220,11 @@ export function RevealScene({
   });
 
   const label = `Categoría ${number} de ${total}: ${fullTitle}.`;
+  const said = (f: StageFinalist) => (f.author ? `«${f.name}», de ${f.author}` : f.name);
   const announcement = !reveal
-    ? `${label} Nominados: ${finalists.map((f) => f.name).join(", ")}.`
+    ? `${label} Nominados: ${finalists.map(said).join(", ")}.`
     : winners.length
-      ? `${label} ${tie ? "Empate" : "Primer puesto"}: ${winners.map((w) => w.name).join(" y ")}.`
+      ? `${label} ${tie ? "Empate" : "Primer puesto"}: ${winners.map(said).join(" y ")}.`
       : `${label} Categoría desierta.`;
 
   return (
@@ -296,9 +302,10 @@ export function RevealScene({
               <Photo finalist={f} initialsSize={Math.round(cw * 0.3)} />
               <span className="rv-label">
                 <span className="rv-display block text-[17px] leading-tight font-bold tracking-[-0.01em]">{f.name}</span>
+                {f.author && <span className="mt-1 block text-[14px] leading-tight text-ink-soft italic">— {f.author}</span>}
               </span>
               {/* En la primera foto ganadora: en un empate, la de atrás, para no tapar el nombre */}
-              {reveal && w === 0 && f.kind !== "option" && (
+              {reveal && w === 0 && (f.kind !== "option" || (f.author && !f.external)) && (
                 <span className="rv-pop rv-bubble" style={{ animationDelay: "6.4s" }}>
                   {tie || f.kind === "pair" ? "¡que hablen!" : "¡que hable!"}
                 </span>
@@ -374,10 +381,16 @@ export function RevealScene({
                         <span className="rv-word" style={{ animationDelay: `${4.8 + i * 0.15}s` }}>
                           {tie && i > 0 && <em className="mr-[0.25em] text-[0.6em]">y</em>}
                           {line}
+                          {tie && winners[i]?.author && <span className="ml-[0.3em] text-[0.45em] font-semibold text-ink-soft italic">— {winners[i]!.author}</span>}
                         </span>
                       </span>
                     ))}
                   </h1>
+                  {!tie && single?.author && (
+                    <span className="rv-in mt-3 block text-[24px] font-semibold text-ink-soft italic" style={{ animationDelay: "5.1s" }}>
+                      — {single.author}
+                    </span>
+                  )}
                   {showWinnerPercent && winnerPercent != null && (
                     <p className="rv-in mt-4 flex items-baseline gap-3" style={{ animationDelay: "5.5s" }}>
                       <span className="rv-display text-[34px] font-extrabold">≈ {winnerPercent} %</span>
@@ -390,7 +403,10 @@ export function RevealScene({
                       {followers.map((o) => (
                         <span key={o.id} className="mt-2 flex items-baseline gap-3 text-lg">
                           <b className="rv-display w-[34px] text-base text-(--accent)">{o.place}.º</b>
-                          <span className="font-semibold">{o.name}</span>
+                          <span className="font-semibold">
+                            {o.name}
+                            {o.author && <span className="font-normal text-ink-soft italic"> — {o.author}</span>}
+                          </span>
                         </span>
                       ))}
                     </div>

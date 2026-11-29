@@ -18,7 +18,7 @@ describe("datos del demo", () => {
 
   it("los finalistas del grupo existen en el grupo y con el mismo nombre", () => {
     const group = new Map(DEMO_CANDIDATES.map((p) => [p.id, p.name]));
-    for (const f of finalists.filter((f) => f.participantId !== null && !f.partnerParticipantId)) {
+    for (const f of finalists.filter((f) => f.participantId !== null && !f.partnerParticipantId && !f.authorName)) {
       expect(group.get(f.participantId!)).toBe(f.name);
     }
   });
@@ -29,6 +29,17 @@ describe("datos del demo", () => {
     expect(DEMO_CATEGORIES.some((c) => c.nomineeKind === "PAIR")).toBe(true);
     expect(DEMO_CATEGORIES.some((c) => c.framing === "PRONE")).toBe(true);
     expect(DEMO_CATEGORIES.some((c) => c.nomineeKind === "TEXT" && c.minPicks === 1)).toBe(true);
+  });
+
+  it("las frases con autor: el del grupo existe con ese nombre y hay uno de fuera", () => {
+    const group = new Map(DEMO_CANDIDATES.map((p) => [p.id, p.name]));
+    const quotes = DEMO_CATEGORIES.filter((c) => c.requireAuthor).flatMap((c) => c.finalists);
+    expect(quotes.length).toBeGreaterThan(0);
+    for (const f of quotes) {
+      expect(f.authorName).toBeTruthy();
+      if (f.participantId) expect(group.get(f.participantId)).toBe(f.authorName);
+    }
+    expect(quotes.some((f) => f.participantId === null)).toBe(true);
   });
 
   it("los finalistas de opciones son opciones de su categoría", () => {

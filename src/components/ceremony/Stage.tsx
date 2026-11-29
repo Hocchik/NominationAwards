@@ -18,6 +18,8 @@ export interface StageFinalist {
   kind?: FinalistKind;
   /** Foto de la otra mitad de la pareja. */
   partnerPhotoUrl?: string | null;
+  /** Quién dijo la frase (La mejor frase); `external` dice si es de fuera del grupo. */
+  author?: string | null;
 }
 
 export interface StageCategory {

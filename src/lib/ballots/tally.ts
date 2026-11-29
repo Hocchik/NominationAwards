@@ -8,7 +8,9 @@ import type { NominationBallot, Nominee } from "./nomination";
 
 /**
  * Identidad de un nominado: "p:<id>" alguien del grupo, "x:<nombre normalizado>"
- * de fuera, "pp:<id>+<id>" una pareja y "o:<id>" una opción del organizador.
+ * de fuera, "pp:<id>+<id>" una pareja, "o:<id>" una opción del organizador y
+ * "t:<texto normalizado>" un texto libre; si la frase lleva autor, se le suma
+ * "|p:<id>" o "|x:<nombre>" (la misma frase con otro autor es otra entrada).
  */
 export type NomineeKey = string;
 
@@ -20,6 +22,8 @@ export interface NomineeEntry {
   partnerParticipantId: string | null;
   /** Opción del organizador (profe, evento, frase). */
   optionId: string | null;
+  /** Quién dijo la frase (solo texto libre con autor). */
+  author?: { name: string; participantId: string | null };
 }
 
 export function nomineeKey(nominee: Nominee): NomineeKey {
@@ -34,8 +38,11 @@ export function nomineeKey(nominee: Nominee): NomineeKey {
     }
     case "option":
       return `o:${nominee.id}`;
-    case "text":
-      return `t:${normalizeName(nominee.text)}`;
+    case "text": {
+      const text = `t:${normalizeName(nominee.text)}`;
+      if (!nominee.by) return text;
+      return nominee.by.type === "participant" ? `${text}|p:${nominee.by.id}` : `${text}|x:${normalizeName(nominee.by.name)}`;
+    }
   }
 }
 
@@ -45,6 +52,8 @@ export interface TallyCategory {
   nomineeKind: NomineeKind;
   maxPicks: number;
   allowExternal: boolean;
+  /** Texto libre que pide autor: una frase sin autor no cuenta. */
+  requireAuthor?: boolean;
 }
 
 /** Textos libres de una categoría (sin conteos), en orden alfabético: el organizador agrupa las variantes. */
@@ -83,7 +92,7 @@ function fits(nominee: Nominee, category: TallyCategory): boolean {
     case "OPTION":
       return nominee.type === "option";
     case "TEXT":
-      return nominee.type === "text";
+      return nominee.type === "text" && (!category.requireAuthor || Boolean(nominee.by));
     case "DIRECT":
       return false; // no se nomina
   }
@@ -113,9 +122,11 @@ export function tallyNominations(
       for (const nominee of nominees) {
         if (seen.size >= Math.max(1, category.maxPicks)) break;
         if (!fits(nominee, category)) continue;
-        const key = nomineeKey(nominee);
+        // Si la categoría no pide autor, se ignora (una papeleta alterada no separa frases).
+        const read = nominee.type === "text" && !category.requireAuthor ? { type: "text" as const, text: nominee.text } : nominee;
+        const key = nomineeKey(read);
         if (seen.has(key)) continue;
-        const entry = describe(nominee, key, participantNames, optionLabels);
+        const entry = describe(read, key, participantNames, optionLabels);
         if (!entry) continue;
         seen.add(key);
         counts[categoryId][key] = (counts[categoryId][key] ?? 0) + 1;
@@ -162,7 +173,15 @@ function describe(
       return nominee.id in optionLabels ? { ...base, name: optionLabels[nominee.id], optionId: nominee.id } : null;
     case "text": {
       const text = nominee.text.replace(/\s+/g, " ").trim();
-      return text.length >= 2 ? { ...base, name: text } : null;
+      if (text.length < 2) return null;
+      if (!nominee.by) return { ...base, name: text };
+      if (nominee.by.type === "participant") {
+        // Si el autor ya no está en la lista de invitados, la frase no se puede atribuir.
+        const name = participantNames[nominee.by.id];
+        return name ? { ...base, name: text, author: { name, participantId: nominee.by.id } } : null;
+      }
+      const name = nominee.by.name.replace(/\s+/g, " ").trim();
+      return name.length >= 2 ? { ...base, name: text, author: { name, participantId: null } } : null;
     }
   }
 }

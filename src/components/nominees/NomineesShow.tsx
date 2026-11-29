@@ -32,6 +32,8 @@ export interface BoardFinalist {
   partnerPhotoUrl?: string | null;
   /** Detalle de una opción: quién dijo la frase, el curso del profe… */
   blurb?: string | null;
+  /** Quién dijo la frase (La mejor frase). */
+  author?: string | null;
 }
 
 export interface BoardCategory {
@@ -420,7 +422,7 @@ function FinalistCard({ finalist, number }: { finalist: BoardFinalist; number: n
               </div>
             </div>
           ) : (
-            <CardPhoto photoUrl={finalist.photoUrl} name={finalist.name} />
+            <CardPhoto photoUrl={finalist.photoUrl} name={finalist.author ?? finalist.name} />
           )}
           <span className="absolute top-2.5 left-3 bg-black px-2 py-1 font-display text-[10px] font-bold tracking-[0.14em] text-white lg:top-4 lg:left-5 lg:text-xs">
             Nº {String(number).padStart(2, "0")}
@@ -437,7 +439,8 @@ function FinalistCard({ finalist, number }: { finalist: BoardFinalist; number: n
         {finalist.name.length > 40 ? `«${finalist.name}»` : finalist.name}
       </h3>
       {finalist.nickname && <p className="mt-1 text-sm text-(--accent) italic lg:text-[15px]">«{finalist.nickname}»</p>}
-      {finalist.external && !finalist.nickname && <p className="mt-1 text-sm text-ink-soft italic">De fuera del grupo</p>}
+      {finalist.author && <p className="mt-1 text-sm text-ink-soft italic lg:text-[15px]">— {finalist.author}</p>}
+      {finalist.external && !finalist.nickname && !finalist.author && <p className="mt-1 text-sm text-ink-soft italic">De fuera del grupo</p>}
       {finalist.kind === "option" && finalist.blurb && <p className="mt-1 text-sm text-ink-soft lg:text-[15px]">{finalist.blurb}</p>}
     </article>
   );

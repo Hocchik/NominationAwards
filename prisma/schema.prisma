@@ -118,6 +118,7 @@ model Category {
   minPicks      Int             @default(0) // mínimo obligatorio (0 = se puede dejar vacía)
   finalistCount Int             @default(4) // cuántos pasan a la votación (3, 4 o 5); siempre gana uno
   allowExternal Boolean         @default(false) // permite «Otro (fuera del grupo)» al nominar
+  requireAuthor Boolean         @default(false) // texto libre: pide «¿Quién la dijo?» (La mejor frase)
 
   finalists Finalist[]
   options   CategoryOption[]
@@ -133,6 +134,7 @@ model Finalist {
   participantId        String? // si es del grupo; null si es referente externo
   partnerParticipantId String? // la otra mitad, si la categoría es de parejas
   optionId             String? // si es una opción del organizador (profe, evento, frase)
+  authorName           String? // quién dijo la frase (texto libre con autor); participantId es el autor si es del grupo
   photoUrl             String?
   blurb                String?
 

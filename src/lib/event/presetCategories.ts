@@ -17,6 +17,8 @@ export interface PresetCategory {
   maxPicks: number;
   minPicks: number;
   finalistCount: number;
+  /** Texto libre que pide «¿Quién la dijo?». */
+  requireAuthor?: boolean;
   sortOrder: number;
   revealOrder: number;
 }
@@ -33,6 +35,7 @@ const prize = (sortOrder: number, revealOrder: number, name: string, description
   maxPicks: 3,
   minPicks: 1,
   finalistCount: 4,
+  requireAuthor: false,
   sortOrder,
   revealOrder,
   ...extra,
@@ -86,8 +89,8 @@ export const PRESET_CATEGORIES: PresetCategory[] = [
   prone(3, 8, "caer en cana",
     "¿Quién tiene más probabilidades de terminar en cana por alguna ocurrencia o locura del momento?"),
   honor(4, 11, "La mejor frase",
-    "La frase más memorable que dijo alguien del grupo este año. Escríbela tal como la recuerdas.",
-    { nomineeKind: "TEXT", maxPicks: 2, minPicks: 1, finalistCount: 3 }),
+    "La frase más memorable que se dijo este año. Escríbela tal como la recuerdas y elige quién la dijo: alguien del grupo, tú mismo/a o alguien de fuera.",
+    { nomineeKind: "TEXT", maxPicks: 2, minPicks: 1, finalistCount: 3, requireAuthor: true }),
   prone(5, 12, "regresar con su ex",
     "¿Quién tiene más probabilidades de volver con su ex, aunque asegure que ya lo superó?"),
   honor(6, 15, "El/la mejor compañero/a de trabajo grupal",

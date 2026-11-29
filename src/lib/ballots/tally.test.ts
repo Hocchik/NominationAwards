@@ -133,6 +133,40 @@ describe("texto libre (frases, profes)", () => {
     expect(textEntries(tally, "c1").map((e) => e.name)).toEqual(["A la grande", "Ya fue"]);
   });
 
+  it("frases con autor: la misma frase con otro autor es otra entrada, y se pueden unir", () => {
+    const frases = { id: "c1", nomineeKind: "TEXT" as const, maxPicks: 2, allowExternal: false, requireAuthor: true };
+    const tally = tallyNominations(
+      [
+        ballot({ c1: [{ type: "text", text: "Ya fue", by: { type: "participant", id: "ana" } }] }),
+        ballot({ c1: [{ type: "text", text: "ya fue", by: { type: "participant", id: "ana" } }] }),
+        ballot({ c1: [{ type: "text", text: "Ya fue", by: { type: "participant", id: "bruno" } }] }),
+        ballot({ c1: [{ type: "text", text: "Así no, jóvenes", by: { type: "external", name: "Ing. Ramírez" } }] }),
+        // Sin autor (papeleta alterada) o con un autor que ya no está en la lista: no cuenta.
+        ballot({ c1: [{ type: "text", text: "Ya fue" }, { type: "text", text: "Otra", by: { type: "participant", id: "nadie" } }] }),
+      ],
+      [frases],
+      names,
+    );
+    const entries = textEntries(tally, "c1");
+    expect(entries.map((e) => [e.name, e.author])).toEqual([
+      ["Así no, jóvenes", { name: "Ing. Ramírez", participantId: null }],
+      ["Ya fue", { name: "Ana Prueba", participantId: "ana" }],
+      ["Ya fue", { name: "Bruno Prueba", participantId: "bruno" }],
+    ]);
+    expect(countMerged(tally, "c1", {})["t:ya fue|p:ana"]).toBe(2);
+    // El organizador une la de Bruno a la de Ana: queda el autor de la que elige.
+    expect(countMerged(tally, "c1", { "t:ya fue|p:bruno": "t:ya fue|p:ana" })).toEqual({
+      "t:ya fue|p:ana": 3,
+      "t:asi no, jovenes|x:ing. ramirez": 1,
+    });
+  });
+
+  it("si la categoría no pide autor, el autor se ignora", () => {
+    const profes = { id: "c1", nomineeKind: "TEXT" as const, maxPicks: 2, allowExternal: false };
+    const tally = tallyNominations([ballot({ c1: [{ type: "text", text: "Ramírez", by: { type: "participant", id: "ana" } }] })], [profes], names);
+    expect(textEntries(tally, "c1")).toEqual([{ key: "t:ramirez", name: "Ramírez", participantId: null, partnerParticipantId: null, optionId: null }]);
+  });
+
   it("en las de finalistas directos no se cuenta nada", () => {
     const evento = { id: "c1", nomineeKind: "DIRECT" as const, maxPicks: 1, allowExternal: false };
     const { counts } = tallyNominations([ballot({ c1: [{ type: "option", id: "o1" }] })], [evento], names, { o1: "Paseo" });

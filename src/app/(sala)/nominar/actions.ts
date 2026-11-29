@@ -28,7 +28,7 @@ export async function submitNominationAction(ciphertext: string): Promise<Submit
   // El tamaño depende de cómo se nomina en cada categoría (congelado desde que abren las nominaciones).
   const categories = await prisma.category.findMany({
     where: { eventId: event.id },
-    select: { nomineeKind: true, maxPicks: true, allowExternal: true },
+    select: { nomineeKind: true, maxPicks: true, allowExternal: true, requireAuthor: true },
   });
   const expected = sealedBase64Length(nominationBallotBytes(categories));
   if (typeof ciphertext !== "string" || ciphertext.length !== expected || !isBase64(ciphertext)) {

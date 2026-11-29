@@ -86,6 +86,7 @@ export function CategoryItem({
           <span>· {category.finalistCount} finalistas</span>
           {category.framing === "QUESTION" && <span>· pregunta</span>}
           {category.allowExternal && <span>· permite «de fuera»</span>}
+          {category.requireAuthor && <span>· pide quién la dijo</span>}
         </p>
         {category.nomineeKind === "TEXT" && (
           <p className="text-xs text-ink-soft">Al cierre de nominaciones verás todo lo que escribieron (sin saber quién ni cuántas veces), juntas los que son lo mismo y pasan los más escritos.</p>

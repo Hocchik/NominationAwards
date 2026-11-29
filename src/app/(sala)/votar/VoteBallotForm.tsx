@@ -29,6 +29,8 @@ interface FinalistInfo {
   name: string;
   photoUrl: string | null;
   blurb: string | null;
+  /** Quién dijo la frase (La mejor frase). */
+  author?: string | null;
   /** Es quien está votando (o está en la pareja): se muestra pero no se puede elegir. */
   isSelf?: boolean;
   /** Pareja: lleva las dos fotos. */
@@ -59,7 +61,7 @@ function Thumb({ finalist }: { finalist: FinalistInfo }) {
       </span>
     );
   }
-  return one(finalist.photoUrl, finalist.name, "h-[68px] w-16 shrink-0 text-xl chamfer-10");
+  return one(finalist.photoUrl, finalist.author ?? finalist.name, "h-[68px] w-16 shrink-0 text-xl chamfer-10");
 }
 
 interface CategoryInfo {
@@ -226,7 +228,7 @@ export function VoteBallotForm({
                 description={category.description}
               />
               <fieldset className={category.type === "PRIZE" ? "accent-prize" : "accent-honor"}>
-                <legend className="mb-2.5 text-[13px] text-ink-soft">Elige a una persona. Puedes cambiarla hasta sellar.</legend>
+                <legend className="mb-2.5 text-[13px] text-ink-soft">{category.finalists.some((f) => f.author) ? "Elige una frase. Puedes cambiarla hasta sellar." : "Elige a una persona. Puedes cambiarla hasta sellar."}</legend>
                 <div className="border-t-2 border-ink">
                   {category.finalists.map((finalist) => {
                     if (finalist.isSelf) return <SelfRow key={finalist.id} finalist={finalist} />;
@@ -251,6 +253,7 @@ export function VoteBallotForm({
                         <Thumb finalist={finalist} />
                         <span className="flex min-w-0 flex-1 flex-col gap-1">
                           <span className="font-display text-[15px] leading-tight font-bold">{finalist.name}</span>
+                          {finalist.author && <span className="text-[13px] leading-snug text-ink-soft italic">— {finalist.author}</span>}
                           {finalist.blurb && (
                             <span className="text-[13px] leading-snug text-ink-soft italic">{finalist.blurb}</span>
                           )}
@@ -360,11 +363,15 @@ function SelfRow({ finalist }: { finalist: FinalistInfo }) {
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="font-display text-[15px] leading-tight font-bold">{finalist.name}</span>
         <span className="text-[13px] leading-snug text-ink-soft">
-          {finalist.kind === "pair" ? "No puedes votar por una pareja en la que estás." : "No puedes votarte a ti mismo."}
+          {finalist.author
+            ? "Es tu frase: no puedes votar por ella."
+            : finalist.kind === "pair"
+              ? "No puedes votar por una pareja en la que estás."
+              : "No puedes votarte a ti mismo."}
         </span>
       </span>
       <span className="shrink-0 bg-ink px-2 py-1 font-display text-[9px] font-bold tracking-[0.14em] text-sheet uppercase">
-        Eres tú
+        {finalist.author ? "Tu frase" : "Eres tú"}
       </span>
     </div>
   );

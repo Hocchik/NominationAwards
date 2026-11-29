@@ -73,6 +73,7 @@ async function Nominate() {
         maxPicks: c.maxPicks,
         minPicks: c.minPicks,
         allowExternal: c.allowExternal,
+        requireAuthor: c.requireAuthor,
         options: c.options.map((o) => ({ id: o.id, label: o.label, photoUrl: o.photoUrl, blurb: o.blurb })),
       }))}
       // El buscador encuentra por apodo y también por segundo nombre o apellidos.
@@ -81,6 +82,7 @@ async function Nominate() {
       publicKey={event.nominationPublicKey}
       ballotBytes={nominationBallotBytes(categories)}
       selfName={participant.displayName}
+      self={{ id: participant.id, name: participant.displayName, aliases: [...participant.aliases, ...participant.searchNames], photoUrl: participant.photoUrl }}
     />
   );
 }

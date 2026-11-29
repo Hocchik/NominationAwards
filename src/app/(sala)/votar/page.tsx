@@ -81,6 +81,7 @@ async function Vote() {
             partnerPhotoUrl: shown.partnerPhotoUrl,
             kind: shown.kind,
             blurb: f.blurb,
+            author: shown.author,
             isSelf: f.participantId === participant.id || f.partnerParticipantId === participant.id,
           };
         }),

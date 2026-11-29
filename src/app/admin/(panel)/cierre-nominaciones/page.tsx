@@ -76,6 +76,7 @@ async function ClosingPanel() {
         nomineeKind: c.nomineeKind,
         maxPicks: c.maxPicks,
         allowExternal: c.allowExternal,
+        requireAuthor: c.requireAuthor,
         finalistCount: c.finalistCount,
         directOptions: c.nomineeKind === "DIRECT" ? c.options.map((o) => ({ id: o.id, label: o.label })) : [],
       }))}

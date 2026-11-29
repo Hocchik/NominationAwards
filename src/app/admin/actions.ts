@@ -314,6 +314,7 @@ export async function updateCategoryAction(
     maxPicks: structure ? input.maxPicks : category.maxPicks,
     minPicks: structure ? input.minPicks : category.minPicks,
     allowExternal: structure ? input.allowExternal : category.allowExternal,
+    requireAuthor: structure ? input.requireAuthor : category.requireAuthor,
     finalistCount: canEditFinalistsCount(event.phase) ? input.finalistCount : category.finalistCount,
   });
   if (!parsed.success) return fieldErrors(parsed.error, formData);
@@ -338,6 +339,8 @@ function categoryInput(formData: FormData) {
     finalistCount: formData.get("finalistCount") ?? 4,
     // «Otro (fuera del grupo)» solo tiene sentido cuando se nomina a una persona.
     allowExternal: nomineeKind === "PERSON" && formData.get("allowExternal") === "on",
+    // «¿Quién la dijo?» solo en texto libre (La mejor frase).
+    requireAuthor: nomineeKind === "TEXT" && formData.get("requireAuthor") === "on",
   };
 }
 

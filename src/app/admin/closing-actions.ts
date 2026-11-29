@@ -43,6 +43,8 @@ const finalistsSchema = z
             participantId: z.string().min(1).nullable(),
             partnerParticipantId: z.string().min(1).nullable().default(null),
             optionId: z.string().min(1).nullable().default(null),
+            // Quién dijo la frase (texto libre con autor).
+            authorName: z.string().trim().min(1).max(80).nullable().default(null),
           }),
         )
         .max(MAX_FINALISTS, `Máximo ${MAX_FINALISTS} finalistas por categoría.`),
@@ -95,6 +97,7 @@ export async function saveFinalistsAction(
           participantId: f.participantId,
           partnerParticipantId: f.partnerParticipantId,
           optionId: f.optionId,
+          authorName: f.authorName,
           photoUrl: option?.photoUrl ?? null,
           blurb: option?.blurb ?? null,
         };

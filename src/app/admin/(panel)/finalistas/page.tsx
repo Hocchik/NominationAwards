@@ -151,6 +151,7 @@ async function FinalistsPanel() {
                     option: f.optionId !== null,
                     photoUrl: f.photoUrl,
                     blurb: f.blurb,
+                    author: f.authorName,
                   }}
                 />
               ))}

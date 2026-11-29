@@ -19,6 +19,7 @@ export interface CategoryFormValues {
   minPicks: number;
   finalistCount: number;
   allowExternal: boolean;
+  requireAuthor: boolean;
 }
 
 const TYPES: Array<{ value: CategoryType; label: string; hint: string }> = [
@@ -214,6 +215,19 @@ export function CategoryForm({
               className="size-4 shrink-0 accent-copper"
             />
             Permitir nominar a alguien de fuera del grupo («Otro»)
+          </label>
+        </fieldset>
+      )}
+      {kind === "TEXT" && (
+        <fieldset disabled={!canEditType} className="disabled:opacity-60">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+            <input
+              type="checkbox"
+              name="requireAuthor"
+              defaultChecked={category?.requireAuthor ?? false}
+              className="size-4 shrink-0 accent-copper"
+            />
+            Pedir quién la dijo (obligatorio; del grupo, uno mismo o de fuera)
           </label>
         </fieldset>
       )}

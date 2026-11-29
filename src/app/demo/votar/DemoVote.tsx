@@ -44,6 +44,7 @@ export function DemoVote() {
         partnerPhotoUrl: null,
         kind: shown.kind,
         blurb: f.blurb || null,
+        author: shown.author,
         // Tu propia tarjeta (o una pareja en la que estás) se ve, pero no se puede elegir.
         isSelf: f.participantId === self.id || f.partnerParticipantId === self.id,
       };

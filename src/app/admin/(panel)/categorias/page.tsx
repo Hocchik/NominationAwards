@@ -106,6 +106,7 @@ async function CategoriesPanel() {
                 minPicks: category.minPicks,
                 finalistCount: category.finalistCount,
                 allowExternal: category.allowExternal,
+                requireAuthor: category.requireAuthor,
               }}
               options={category.options.map((o) => ({ id: o.id, label: o.label, blurb: o.blurb, photoUrl: o.photoUrl }))}
               canAddOptions={canAddCategoryOptions(event.phase)}

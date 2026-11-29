@@ -16,6 +16,8 @@ export interface DemoFinalist {
   partnerParticipantId?: string;
   /** Opción del organizador (profes). */
   optionId?: string;
+  /** Quién dijo la frase (La mejor frase); si es del grupo, participantId es el autor. */
+  authorName?: string;
 }
 
 export interface DemoOption {
@@ -34,6 +36,8 @@ export interface DemoCategory {
   maxPicks: number;
   minPicks: number;
   allowExternal: boolean;
+  /** Texto libre que pide «¿Quién la dijo?». */
+  requireAuthor?: boolean;
   finalistCount: number;
   options: DemoOption[];
   finalists: DemoFinalist[];
@@ -95,6 +99,7 @@ const C = {
   friend: "fe57b5f6-cd0e-48fe-8850-66c8fcfab12d",
   ex: "8c1f0a52-6d3e-4b7a-9f21-3e5d7a9b0c14",
   teacher: "30230433-ff30-45b4-9115-60f5684d421e",
+  quote: "745824a2-0bb4-4788-8ddd-cec71da050f8",
 } as const;
 
 
@@ -123,6 +128,9 @@ const F = {
   teacherRamirez: "5d0a6b3e-7f8c-4a9b-8c1d-3e4f5a6b7c8d",
   teacherCarmen: "6e1b7c4f-8a9d-4b0c-9d2e-4f5a6b7c8d9e",
   teacherValdivia: "7f2c8d5a-9b0e-4c1d-8e3f-5a6b7c8d9e0f",
+  quoteDiego: "c9f04324-683d-40ad-9f88-9e7027582bb0",
+  quoteAna: "2da26f47-a3cf-4a5a-94b8-a749f022100f",
+  quoteRamirez: "ca81605b-c9d5-479e-a0b0-11228101c8bd",
 } as const;
 
 const person: Omit<DemoCategory, "id" | "name" | "description" | "type" | "finalists"> = {
@@ -230,6 +238,24 @@ export const DEMO_CATEGORIES: DemoCategory[] = [
       { id: F.teacherValdivia, name: "Dr. Valdivia", participantId: null, blurb: "" },
     ],
   },
+  {
+    ...person,
+    id: C.quote,
+    name: "La mejor frase",
+    description:
+      "La frase más memorable del año. Escríbela como la recuerdas y elige quién la dijo: alguien del grupo, tú o alguien de fuera.",
+    type: "HONORARY",
+    nomineeKind: "TEXT",
+    requireAuthor: true,
+    maxPicks: 2,
+    minPicks: 1,
+    finalistCount: 3,
+    finalists: [
+      { id: F.quoteDiego, name: "Ya estoy llegando", participantId: P.diego, authorName: "Diego Paredes", blurb: "" },
+      { id: F.quoteAna, name: "Esto no sale de aquí", participantId: P.ana, authorName: "Ana Torres", blurb: "" },
+      { id: F.quoteRamirez, name: "Así no se hace, jóvenes", participantId: null, authorName: "Ing. Ramírez", blurb: "" },
+    ],
+  },
 ];
 
 const DEMO_GUESTS = new Map<string, GuestInfo>(
@@ -245,6 +271,7 @@ export function demoFinalistDisplay(f: DemoFinalist, nomineeKind?: NomineeKind):
       partnerParticipantId: f.partnerParticipantId ?? null,
       optionId: f.optionId ?? null,
       photoUrl: null,
+      authorName: f.authorName ?? null,
     },
     DEMO_GUESTS,
     nomineeKind,
@@ -263,6 +290,7 @@ export const DEMO_EXAMPLE_WINNERS: Record<string, string[]> = {
   [C.friend]: [F.friendInes],
   [C.ex]: [F.exMateo],
   [C.teacher]: [F.teacherRamirez],
+  [C.quote]: [F.quoteDiego],
 };
 
 /**

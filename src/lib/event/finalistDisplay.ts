@@ -19,6 +19,8 @@ export interface FinalistRow {
   optionId?: string | null;
   photoUrl: string | null;
   blurb?: string | null;
+  /** Quién dijo la frase (texto libre con autor); si es del grupo, participantId es el autor. */
+  authorName?: string | null;
 }
 
 export interface FinalistDisplay {
@@ -28,8 +30,10 @@ export interface FinalistDisplay {
   partnerPhotoUrl: string | null;
   /** Apodo para «¡Felicidades, Gabo!»; en parejas, «Gabo y Lu». */
   nickname: string | null;
-  /** Referente de fuera del grupo (ni invitado ni opción). */
+  /** Referente de fuera del grupo (ni invitado ni opción); en una frase, que el autor es de fuera. */
   external: boolean;
+  /** Quién dijo la frase («— Gabriel Mendoza»); null si no es una frase con autor. */
+  author: string | null;
 }
 
 const firstName = (name: string) => name.split(/\s+/)[0] ?? name;
@@ -50,11 +54,23 @@ export function finalistDisplay(f: FinalistRow, guests: Map<string, GuestInfo>, 
       partnerPhotoUrl: b?.photoUrl ?? null,
       nickname: both.length === 2 ? both.join(" y ") : null,
       external: false,
+      author: null,
+    };
+  }
+  // Una frase con autor: la foto es la de quien la dijo (si es del grupo).
+  if (nomineeKind === "TEXT" && f.authorName) {
+    return {
+      kind: "option",
+      photoUrl: f.photoUrl ?? a?.photoUrl ?? null,
+      partnerPhotoUrl: null,
+      nickname: null,
+      external: f.participantId === null,
+      author: f.authorName,
     };
   }
   // Opciones del organizador y textos libres (frases, profes): sin apodo ni «de fuera».
   if (f.optionId || nomineeKind === "TEXT" || nomineeKind === "DIRECT") {
-    return { kind: "option", photoUrl: f.photoUrl, partnerPhotoUrl: null, nickname: null, external: false };
+    return { kind: "option", photoUrl: f.photoUrl, partnerPhotoUrl: null, nickname: null, external: false, author: null };
   }
   return {
     kind: "person",
@@ -62,6 +78,7 @@ export function finalistDisplay(f: FinalistRow, guests: Map<string, GuestInfo>, 
     partnerPhotoUrl: null,
     nickname: a?.aliases[0] ?? null,
     external: f.participantId === null,
+    author: null,
   };
 }
 

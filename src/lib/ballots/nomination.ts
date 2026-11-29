@@ -5,6 +5,9 @@ import { cleanDisplayName, normalizeName } from "@/lib/participants/names";
 // Papeleta de nominación (CLAUDE.md §6). Todo lo de este archivo es puro: se
 // usa en el navegador al armar la papeleta y en el cierre para leerla.
 
+/** Quién dijo una frase: alguien del grupo o de fuera (un profe, un familiar). */
+export type Author = { type: "participant"; id: string } | { type: "external"; name: string };
+
 export type Nominee =
   | { type: "participant"; id: string }
   | { type: "external"; name: string }
@@ -13,7 +16,7 @@ export type Nominee =
   /** Una de las opciones que cargó el organizador. */
   | { type: "option"; id: string }
   /** Texto libre (una frase, el nombre de un profe): al cierre se juntan las variantes y pasan los más escritos. */
-  | { type: "text"; text: string };
+  | { type: "text"; text: string; by?: Author };
 
 export interface NominationBallot {
   v: 1;
@@ -38,6 +41,8 @@ export interface NominationCategory {
   /** Mínimo obligatorio (0 = se puede dejar vacía). */
   minPicks?: number;
   allowExternal: boolean;
+  /** Texto libre que pide «¿Quién la dijo?» (La mejor frase). */
+  requireAuthor?: boolean;
 }
 
 export const EXTERNAL_NAME_MAX = 40;
@@ -46,8 +51,9 @@ export const TEXT_MAX = 140;
 
 /** Lo que mide en el peor caso un nominado dentro del JSON, según la categoría. */
 function nomineeWorstCase(category: Omit<NominationCategory, "id">): number {
-  // {"type":"text","text":"…"}, con 140 unidades de hasta 3 bytes cada una.
-  if (category.nomineeKind === "TEXT") return 480;
+  // {"type":"text","text":"…"}, con 140 unidades de hasta 3 bytes cada una;
+  // con autor, además ,"by":{"type":"external","name":"…"} (como un «de fuera»).
+  if (category.nomineeKind === "TEXT") return category.requireAuthor ? 680 : 480;
   // {"type":"external","name":"…"}, con 40 unidades de texto de hasta 3 bytes
   // cada una en UTF-8, más comillas escapadas: holgadamente bajo 200.
   if (category.nomineeKind === "PERSON" && category.allowExternal) return 200;
@@ -83,6 +89,19 @@ export function cleanText(raw: string): string {
   return raw.replace(/[\p{Cc}\p{Cf}]/gu, " ").replace(/\s+/g, " ").trim().slice(0, TEXT_MAX);
 }
 
+/**
+ * Autor limpio: un nombre de fuera que coincide con alguien del grupo se guarda
+ * como esa persona (así sus frases se juntan). Sin nombre válido, no hay autor.
+ */
+export function cleanAuthor(by: Author | undefined, candidates: Candidate[]): Author | undefined {
+  if (!by) return undefined;
+  if (by.type === "participant") return by;
+  const name = cleanExternalName(by.name);
+  if (name.length < 2) return undefined;
+  const match = candidates.find((c) => normalizeName(c.name) === normalizeName(name));
+  return match ? { type: "participant", id: match.id } : { type: "external", name };
+}
+
 /** Arma una pareja con los ids ordenados (A+B y B+A cuentan como la misma). */
 export function makePair(a: string, b: string): Nominee {
   return { type: "pair", ids: a < b ? [a, b] : [b, a] };
@@ -113,7 +132,8 @@ export function addNominee(list: Nominee[], nominee: Nominee, candidates: Candid
   if (entry.type === "text") {
     const text = cleanText(entry.text);
     if (text.length < 2) return list;
-    entry = { type: "text", text };
+    const by = cleanAuthor(entry.by, candidates);
+    entry = by ? { type: "text", text, by } : { type: "text", text };
   }
   if (entry.type === "pair") {
     if (entry.ids[0] === entry.ids[1]) return list;
@@ -125,14 +145,16 @@ export function addNominee(list: Nominee[], nominee: Nominee, candidates: Candid
 /** Problemas por categoría (id → mensaje). Sin problemas = se puede enviar. */
 export function validateNominations(
   selections: Record<string, Nominee[]>,
-  categories: Pick<NominationCategory, "id" | "maxPicks" | "minPicks">[],
+  categories: Pick<NominationCategory, "id" | "maxPicks" | "minPicks" | "requireAuthor">[],
   allowSkip: boolean,
 ): Record<string, string> {
   const issues: Record<string, string> = {};
-  for (const { id, maxPicks, minPicks = 0 } of categories) {
+  for (const { id, maxPicks, minPicks = 0, requireAuthor } of categories) {
     const count = selections[id]?.length ?? 0;
     const min = Math.max(minPicks, allowSkip ? 0 : 1);
-    if (count < min) issues[id] = min === 1 ? "Esta es obligatoria: pon al menos uno." : `Pon al menos ${min} (llevas ${count}).`;
+    if (requireAuthor && selections[id]?.some((n) => n.type === "text" && !n.by)) {
+      issues[id] = "Falta elegir quién dijo la frase.";
+    } else if (count < min) issues[id] = min === 1 ? "Esta es obligatoria: pon al menos uno." : `Pon al menos ${min} (llevas ${count}).`;
     else if (count > maxPicks) issues[id] = `Puedes poner hasta ${maxPicks} (llevas ${count}).`;
   }
   if (allowSkip && categories.every(({ id }) => (selections[id]?.length ?? 0) === 0)) {
@@ -164,7 +186,16 @@ export const nominationBallotSchema = z.object({
         z.object({ type: z.literal("external"), name: z.string().max(EXTERNAL_NAME_MAX) }),
         z.object({ type: z.literal("pair"), ids: z.tuple([z.string(), z.string()]) }),
         z.object({ type: z.literal("option"), id: z.string() }),
-        z.object({ type: z.literal("text"), text: z.string().max(TEXT_MAX) }),
+        z.object({
+          type: z.literal("text"),
+          text: z.string().max(TEXT_MAX),
+          by: z
+            .discriminatedUnion("type", [
+              z.object({ type: z.literal("participant"), id: z.string() }),
+              z.object({ type: z.literal("external"), name: z.string().max(EXTERNAL_NAME_MAX) }),
+            ])
+            .optional(),
+        }),
       ]),
     ),
   ),

@@ -71,6 +71,17 @@ describe("tamaño fijo de la papeleta de nominación", () => {
     expect(nominationBallotBytes([kinds[1]!])).toBe(nominationBallotBytes([]));
   });
 
+  it("cabe el peor caso de frases con autor de fuera, y pedir autor agranda la papeleta", () => {
+    const quote = { nomineeKind: "TEXT" as const, maxPicks: 2, allowExternal: false, requireAuthor: true };
+    const ugly = '€"\\'.repeat(TEXT_MAX).slice(0, TEXT_MAX);
+    const by = { type: "external" as const, name: '€"\\'.repeat(EXTERNAL_NAME_MAX).slice(0, EXTERNAL_NAME_MAX) };
+    const ids = [uuid(710)];
+    const ballot = buildNominationBallot({ [ids[0]]: [{ type: "text", text: ugly, by }, { type: "text", text: ugly + "x", by }] }, ids);
+    expect(() => padPayload({ ...ballot }, nominationBallotBytes([quote]))).not.toThrow();
+    // La papeleta mide lo mismo para todos: con autor o sin él, del grupo o de fuera.
+    expect(nominationBallotBytes([quote])).toBeGreaterThanOrEqual(nominationBallotBytes([{ ...quote, requireAuthor: false }]));
+  });
+
   it("dos papeletas distintas del mismo evento miden lo mismo", () => {
     const kinds = [
       { nomineeKind: "PERSON" as const, maxPicks: 1, allowExternal: false },
@@ -125,6 +136,14 @@ describe("armar la lista de una categoría", () => {
     expect(list).toEqual([{ type: "text", text: "Ing. Ramírez" }]);
   });
 
+  it("el autor de fuera que coincide con alguien del grupo se guarda como esa persona", () => {
+    const list = addNominee([], { type: "text", text: "Ya fue", by: { type: "external", name: candidates[0]!.name.toUpperCase() } }, candidates);
+    expect(list).toEqual([{ type: "text", text: "Ya fue", by: { type: "participant", id: candidates[0]!.id } }]);
+    expect(addNominee([], { type: "text", text: "Ya fue", by: { type: "external", name: " " } }, candidates)).toEqual([
+      { type: "text", text: "Ya fue" },
+    ]);
+  });
+
   it("no repite la misma opción", () => {
     let list: Nominee[] = [];
     list = addNominee(list, { type: "option", id: uuid(5) }, candidates);
@@ -156,6 +175,16 @@ describe("reglas de nominación", () => {
     const withRequired = [...cats, { id: uuid(12), maxPicks: 2, minPicks: 1 }];
     expect(validateNominations({ [ids[0]]: three }, withRequired, true)).toHaveProperty(uuid(12));
     expect(validateNominations({ [ids[0]]: three, [uuid(12)]: three.slice(0, 1) }, withRequired, true)).toEqual({});
+  });
+
+  it("si la categoría pide autor, una frase sin autor no deja enviar", () => {
+    const quote = [{ id: uuid(13), maxPicks: 2, minPicks: 1, requireAuthor: true }];
+    const sinAutor = validateNominations({ [uuid(13)]: [{ type: "text", text: "Ya fue" }] }, quote, false);
+    expect(sinAutor[uuid(13)]).toMatch(/quién dijo/);
+    const conAutor: Nominee[] = [{ type: "text", text: "Ya fue", by: { type: "participant", id: uuid(1) } }];
+    expect(validateNominations({ [uuid(13)]: conAutor }, quote, false)).toEqual({});
+    const ballot = buildNominationBallot({ [uuid(13)]: conAutor }, [uuid(13)]);
+    expect(nominationBallotSchema.parse(JSON.parse(JSON.stringify(ballot)))).toEqual(ballot);
   });
 
   it("con categorías opcionales igual hay que nominar en alguna", () => {

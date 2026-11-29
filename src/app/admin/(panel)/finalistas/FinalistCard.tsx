@@ -28,6 +28,8 @@ export interface FinalistCardData {
   option?: boolean;
   photoUrl: string | null;
   blurb: string | null;
+  /** Quién dijo la frase (La mejor frase). */
+  author?: string | null;
 }
 
 export function FinalistCard({ finalist, editable }: { finalist: FinalistCardData; editable: boolean }) {
@@ -63,7 +65,11 @@ export function FinalistCard({ finalist, editable }: { finalist: FinalistCardDat
         )}
         <div className="min-w-0">
           <p className="font-semibold">{finalist.displayName}</p>
-          <p className="text-xs text-ink-soft">{finalist.external ? "De fuera del grupo" : finalist.option ? "Opción" : "Del grupo"}</p>
+          <p className="text-xs text-ink-soft">
+            {finalist.author
+              ? `La dijo ${finalist.author}${finalist.external ? " (de fuera)" : ""}`
+              : finalist.external ? "De fuera del grupo" : finalist.option ? "Opción" : "Del grupo"}
+          </p>
         </div>
       </div>
 

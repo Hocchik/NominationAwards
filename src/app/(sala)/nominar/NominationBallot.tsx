@@ -42,6 +42,8 @@ export interface NominationCategoryInfo {
   /** Mínimo obligatorio (0 = se puede dejar vacía). */
   minPicks: number;
   allowExternal: boolean;
+  /** Texto libre que pide «¿Quién la dijo?» (La mejor frase). */
+  requireAuthor?: boolean;
   options: NominationOption[];
 }
 
@@ -67,6 +69,7 @@ export function NominationBallot({
   publicKey,
   ballotBytes,
   selfName,
+  self,
   onSubmit,
   doneLink,
   autofill,
@@ -80,6 +83,8 @@ export function NominationBallot({
   publicKey: string;
   ballotBytes: number;
   selfName: string;
+  /** Quien nomina: no se nomina a sí mismo, pero sí puede ser el autor de una frase. */
+  self?: Candidate;
   /** Qué hacer con la papeleta ya sellada. Por defecto se envía al servidor. */
   onSubmit?: (ciphertext: string) => Promise<SubmitResult>;
   /** Botón de la pantalla sellada. Por defecto, «Ver nominados» de la sala. */
@@ -95,7 +100,9 @@ export function NominationBallot({
   const [pending, startTransition] = useTransition();
 
   const ids = useMemo(() => categories.map((c) => c.id), [categories]);
-  const names = useMemo(() => new Map(candidates.map((c) => [c.id, c.name])), [candidates]);
+  // Para elegir quién dijo una frase: todo el grupo, uno mismo incluido.
+  const authors = useMemo(() => (self ? [self, ...candidates] : candidates), [self, candidates]);
+  const names = useMemo(() => new Map(authors.map((c) => [c.id, c.name])), [authors]);
   const optionLabels = useMemo(
     () => new Map(categories.flatMap((c) => c.options.map((o) => [o.id, o.label] as const))),
     [categories],
@@ -132,8 +139,10 @@ export function NominationBallot({
         return nominee.ids.map((id) => names.get(id) ?? "Alguien del grupo").join(" y ");
       case "option":
         return optionLabels.get(nominee.id) ?? "Una opción";
-      case "text":
-        return `«${nominee.text}»`;
+      case "text": {
+        const by = nominee.by && (nominee.by.type === "external" ? nominee.by.name : names.get(nominee.by.id));
+        return by ? `«${nominee.text}» — ${by}` : `«${nominee.text}»`;
+      }
     }
   }
 
@@ -273,6 +282,8 @@ export function NominationBallot({
                   picked={picked}
                   maxPicks={category.maxPicks}
                   placeholder={/profe/i.test(category.name) ? "Nombre del profe, como lo recuerdes" : "Escríbela como la recuerdes"}
+                  authors={category.requireAuthor ? authors : undefined}
+                  accent={accent}
                   onChange={(list) => update(category.id, list)}
                 />
               ) : category.nomineeKind === "OPTION" ? (

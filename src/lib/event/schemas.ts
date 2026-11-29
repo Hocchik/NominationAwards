@@ -93,4 +93,5 @@ export const categorySchema = z.object({
   minPicks: intField("Mínimo obligatorio", 0, 5),
   finalistCount: intField("Finalistas", 3, 5),
   allowExternal: z.boolean(),
+  requireAuthor: z.boolean(),
 });
