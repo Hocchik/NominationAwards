@@ -233,7 +233,8 @@ export function NomineesShow({
             num: c.num,
             name: categoryTitle(c),
             type: c.type,
-            initials: c.finalists.map((f) => initials(f.name)),
+            // En La mejor frase, las iniciales son las del autor, como en las tarjetas.
+            initials: c.finalists.map((f) => initials(f.author ?? f.name)),
           }))}
         />
       )}

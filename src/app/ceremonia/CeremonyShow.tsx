@@ -245,13 +245,16 @@ function SlideView({
         <ul className="mx-auto grid max-w-[80cqw] grid-cols-2 gap-x-[4cqw] gap-y-[1.1cqw] text-left text-[1.6cqw]">
           {categories.map((c) => {
             const winners = results.byCategory[c.id]?.winnerIds ?? [];
-            const names = c.finalists.filter((f) => winners.includes(f.id)).map((f) => f.name);
+            // Las frases van con su autor; los empates, con «·» (el «y» ya lo usan las parejas).
+            const names = c.finalists
+              .filter((f) => winners.includes(f.id))
+              .map((f) => (f.author ? `«${f.name}» — ${f.author}` : f.name));
             return (
               <li key={c.id} className="flex items-baseline gap-[0.8cqw]">
                 <span aria-hidden="true" className={cn("size-[0.7cqw] shrink-0", c.type === "PRIZE" ? "bg-copper" : "bg-sage")} />
                 <span>
                   <span className="text-ink-soft">{categoryTitle(c)}:</span>{" "}
-                  <strong className="font-display font-bold">{names.length ? names.join(" y ") : "desierta"}</strong>
+                  <strong className="font-display font-bold">{names.length ? names.join(" · ") : "desierta"}</strong>
                 </span>
               </li>
             );
