@@ -44,13 +44,18 @@ describe("abrir la sala (Preparación → Nominaciones)", () => {
     expect(getAdvanceBlockers({ ...ready, nominationsCloseAt: now })).toHaveLength(1);
   });
 
+  it("con apertura programada, el botón no abre antes de la hora", () => {
+    expect(getAdvanceBlockers({ ...ready, nominationsOpenAt: hoursFromNow(5) })[0]).toMatch(/abren solas/);
+    expect(getAdvanceBlockers({ ...ready, nominationsOpenAt: hoursFromNow(-1) })).toEqual([]);
+  });
+
   it("junta todos los problemas a la vez", () => {
     expect(getAdvanceBlockers({ ...ready, categoryCount: 0, hasVoteKey: false })).toHaveLength(2);
   });
 });
 
 describe("abrir la votación (Finalistas listos → Votación)", () => {
-  const finalists = { ...ready, phase: "FINALISTS_READY" as const };
+  const finalists = { ...ready, phase: "FINALISTS_READY" as const, votingOpensAt: null };
 
   it("con categorías activas, llave y cierre futuro, se puede avanzar", () => {
     expect(getAdvanceBlockers(finalists)).toEqual([]);
@@ -72,6 +77,11 @@ describe("abrir la votación (Finalistas listos → Votación)", () => {
     expect(getAdvanceBlockers({ ...finalists, hasVoteKey: false })).toHaveLength(1);
     expect(getAdvanceBlockers({ ...finalists, votingClosesAt: hoursFromNow(-2) })).toHaveLength(1);
     expect(getAdvanceBlockers({ ...finalists, votingClosesAt: null })).toEqual([]);
+  });
+
+  it("con apertura programada, la votación no se abre antes de la hora", () => {
+    expect(getAdvanceBlockers({ ...finalists, votingOpensAt: hoursFromNow(10) })[0]).toMatch(/abre sola/);
+    expect(getAdvanceBlockers({ ...finalists, votingOpensAt: hoursFromNow(-1) })).toEqual([]);
   });
 
   it("ya no exige nada de las nominaciones", () => {

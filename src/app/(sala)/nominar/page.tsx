@@ -63,6 +63,7 @@ async function Nominate() {
     <NominationBallot
       roomCode={event.roomCode}
       eventName={event.name}
+      closesAt={event.nominationsCloseAt?.toISOString() ?? null}
       categories={toNominate.map((c) => ({
         id: c.id,
         name: c.name,

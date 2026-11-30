@@ -68,7 +68,9 @@ async function EventPanel() {
       </div>
 
       <SectionCard id="fase" title="Fase del evento">
-        <PhaseControl phase={event.phase} blockers={blockers} opensAt={event.nominationsOpenAt?.toISOString() ?? null} />
+        <PhaseControl phase={event.phase} blockers={blockers} opensAt={event.nominationsOpenAt?.toISOString() ?? null}
+          votingOpensAt={event.votingOpensAt?.toISOString() ?? null}
+        />
       </SectionCard>
 
       <SectionCard id="notario" title="Notario">

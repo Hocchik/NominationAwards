@@ -13,6 +13,7 @@ import {
 } from "@/components/ballot/BallotParts";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { CountdownStrip } from "@/components/ui/Countdown";
 import { LoaderOverlay } from "@/components/ui/Loader";
 import type { CategoryFraming, CategoryType, NomineeKind } from "@/generated/prisma/enums";
 import {
@@ -73,6 +74,7 @@ export function NominationBallot({
   onSubmit,
   doneLink,
   autofill,
+  closesAt = null,
 }: {
   roomCode: string;
   eventName: string;
@@ -91,6 +93,8 @@ export function NominationBallot({
   doneLink?: { href: string; label: string };
   /** Solo el demo: arma una papeleta completa para saltar directo a la revisión. */
   autofill?: () => Record<string, Nominee[]>;
+  /** Cuándo cierran las nominaciones: cuenta regresiva arriba de la papeleta. */
+  closesAt?: string | null;
 }) {
   const [selections, setSelections] = useState<Record<string, Nominee[]>>({});
   const [restored, setRestored] = useState(false);
@@ -221,6 +225,7 @@ export function NominationBallot({
           label={`${eventName} · Nominar`}
           step={reviewing ? "Revisión" : `${pad(index + 1)} / ${pad(categories.length)}`}
         />
+        {closesAt && <CountdownStrip label="Las nominaciones cierran en" target={closesAt} />}
         <Card className="space-y-4 px-[18px] py-[18px] sm:px-7 sm:py-6">
           {!reviewing && category && (
             <>

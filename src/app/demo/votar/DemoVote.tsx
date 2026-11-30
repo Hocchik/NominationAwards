@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useDemoClosesAt } from "../useDemoClosesAt";
 import { VoteBallotForm } from "@/app/(sala)/votar/VoteBallotForm";
 import { voteBallotBytes } from "@/lib/ballots/vote";
 import { categoryTitle } from "@/lib/event/categoryKinds";
@@ -12,6 +13,8 @@ import { useDemo } from "../DemoProvider";
 export function DemoVote() {
   const { keys, self, voteSent, saveVote, reset } = useDemo();
   const [showSent, setShowSent] = useState(() => voteSent);
+  // Cierre de ejemplo, para ver la cuenta regresiva de la papeleta.
+  const closesAt = useDemoClosesAt(26);
 
   if (!self) return <DemoNeedsName action="votar" />;
   if (!keys) return <DemoLoading label="Preparando tu papeleta…" />;
@@ -59,7 +62,7 @@ export function DemoVote() {
       categories={categories}
       publicKey={keys.publicKey}
       ballotBytes={voteBallotBytes(DEMO_CATEGORIES.length)}
-      closesAt={null}
+      closesAt={closesAt}
       onSubmit={async () => {
         // Ya va sellado con la llave del demo; no sale del navegador. La pausa
         // deja ver la carga, como cuando se envía en el evento real.

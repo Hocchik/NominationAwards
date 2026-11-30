@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useDemoClosesAt } from "../useDemoClosesAt";
 import { NominationBallot } from "@/app/(sala)/nominar/NominationBallot";
 import { nominationBallotBytes } from "@/lib/ballots/nomination";
 import type { Nominee } from "@/lib/ballots/nomination";
@@ -33,6 +34,8 @@ export function DemoNominate() {
   const { keys, self, nominationSent, saveNomination, reset } = useDemo();
   // «Ya enviaste» solo al volver al paso: justo después de enviar se ve la pantalla «¡Listo!» real.
   const [showSent, setShowSent] = useState(() => nominationSent);
+  // Cierre de ejemplo, para ver la cuenta regresiva de la papeleta.
+  const closesAt = useDemoClosesAt(53);
 
   if (!self) return <DemoNeedsName action="nominar" />;
   if (!keys) return <DemoLoading label="Preparando tu papeleta…" />;
@@ -56,6 +59,7 @@ export function DemoNominate() {
       key={self.id}
       roomCode={`${DEMO_ROOM_CODE}-${self.id}`}
       eventName={DEMO_EVENT_NAME}
+      closesAt={closesAt}
       categories={categories}
       // Nadie puede nominarse a sí mismo: su nombre no aparece en la lista.
       candidates={DEMO_CANDIDATES.filter((p) => p.id !== self.id)}

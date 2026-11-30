@@ -15,6 +15,7 @@ import {
 } from "@/components/ballot/BallotParts";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { CountdownStrip } from "@/components/ui/Countdown";
 import { LoaderOverlay } from "@/components/ui/Loader";
 import { LocalDateTime } from "@/components/ui/LocalDateTime";
 import type { CategoryType } from "@/generated/prisma/enums";
@@ -207,6 +208,7 @@ export function VoteBallotForm({
           label={`${eventName} · Votar`}
           step={reviewing ? "Revisión" : `${pad(index + 1)} / ${pad(categories.length)}`}
         />
+        {closesAt && <CountdownStrip label="La votación cierra en" target={closesAt} />}
         <Card className="space-y-3.5 px-[18px] py-[18px] sm:px-7 sm:py-6">
           <StepBar
             done={ids.map((id) => votes[id] !== undefined)}
@@ -215,7 +217,7 @@ export function VoteBallotForm({
           />
           {closesAt && (
             <p className="text-xs text-ink-soft">
-              La votación cierra el <LocalDateTime iso={closesAt} />
+              Cierra el <LocalDateTime iso={closesAt} />
             </p>
           )}
 
