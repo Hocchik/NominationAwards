@@ -57,3 +57,6 @@ notario-*.json
 !.vscode/extensions.json
 .idea
 Thumbs.db
+
+# ceremonia sin internet: la arma `npm run build:offline` (scripts/build-offline-ceremony.mjs)
+/public/offline

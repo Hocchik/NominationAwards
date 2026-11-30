@@ -10,13 +10,16 @@ import { type VoteResults, openAndTallyVotes } from "@/lib/ballots/openVotes";
 import { cn } from "@/lib/cn";
 import { categoryTitle } from "@/lib/event/categoryKinds";
 import { parseKeyFile } from "@/lib/crypto/keyFile";
-import { getVoteBallotsAction } from "./actions";
 
 // Pantalla de la ceremonia para el proyector (16:9). Los votos se abren aquí,
 // con la llave del notario en memoria (regla 7); solo se muestran ganadores y,
-// si el evento lo permite, su % redondeado (regla 8).
+// si el evento lo permite, su % redondeado (regla 8). La misma pantalla corre
+// en /ceremonia (pide los votos al servidor) y en el archivo descargable sin
+// internet (los trae sellados adentro): por eso los votos llegan por `getBallots`.
 
 type CategoryInfo = StageCategory;
+
+export type BallotsResponse = { ok: true; ciphertexts: string[] } | { ok: false; message: string };
 
 type Slide =
   | { kind: "cover" }
@@ -30,11 +33,17 @@ export function CeremonyShow({
   publicKey,
   showWinnerPercent,
   categories,
+  getBallots,
+  offline = false,
 }: {
   eventName: string;
   publicKey: string;
   showWinnerPercent: boolean;
   categories: CategoryInfo[];
+  /** Los votos todavía sellados (sin nombre, regla 2). */
+  getBallots: () => Promise<BallotsResponse>;
+  /** Archivo descargable: funciona sin internet. */
+  offline?: boolean;
 }) {
   const [results, setResults] = useState<VoteResults | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +75,7 @@ export function CeremonyShow({
       try {
         const parsed = await parseKeyFile(await file.text());
         if (parsed.vote.publicKey !== publicKey) throw new Error("Este archivo de llaves no corresponde a este evento.");
-        const response = await getVoteBallotsAction();
+        const response = await getBallots();
         if (!response.ok) throw new Error(response.message);
         setResults(
           await openAndTallyVotes(
@@ -116,6 +125,12 @@ export function CeremonyShow({
               El notario carga su archivo de llaves. Los votos se abren en este navegador y solo se
               guardan en memoria los ganadores.
             </p>
+            {offline && (
+              <p className="text-sm text-ink-soft">
+                Versión sin internet: los votos vienen sellados dentro de este archivo y nadie los ha
+                abierto. Nada se revela hasta que avances la presentación.
+              </p>
+            )}
           </div>
           {!results ? (
             <label className="inline-flex min-h-12 cursor-pointer items-center border-[1.5px] border-ink px-5 text-[15px] font-bold transition-colors hover:bg-ink/5 has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-ink">

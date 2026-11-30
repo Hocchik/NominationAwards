@@ -3,10 +3,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Card } from "@/components/ui/Card";
 import { requireAdmin } from "@/lib/auth/admin";
-import { prisma } from "@/lib/db";
-import { finalistDisplay } from "@/lib/event/finalistDisplay";
-import { finalistGuests } from "@/lib/event/nicknames";
+import { ceremonyCategories } from "@/lib/event/ceremony";
 import { getCurrentEvent } from "@/lib/event/queries";
+import { getVoteBallotsAction } from "./actions";
 import { CeremonyShow } from "./CeremonyShow";
 
 export const metadata: Metadata = { title: "Ceremonia", robots: { index: false, follow: false } };
@@ -52,27 +51,13 @@ async function Ceremony() {
   }
   if (!event.votePublicKey) return <Notice title="Faltan las llaves del notario">Sin ellas no se pueden abrir los votos.</Notice>;
 
-  // Orden de revelación definido en Finalistas; finalistas en orden alfabético.
-  const categories = await prisma.category.findMany({
-    where: { eventId: event.id, activeForVote: true },
-    orderBy: [{ revealOrder: "asc" }, { sortOrder: "asc" }],
-    include: { finalists: { orderBy: { displayName: "asc" } } },
-  });
-  const guests = await finalistGuests(event.id, categories);
-
   return (
     <CeremonyShow
       eventName={event.name}
       publicKey={event.votePublicKey}
       showWinnerPercent={event.showWinnerPercent}
-      categories={categories.map((c) => ({
-        id: c.id,
-        name: c.name,
-        description: c.description,
-        type: c.type,
-        framing: c.framing,
-        finalists: c.finalists.map((f) => ({ id: f.id, name: f.displayName, ...finalistDisplay(f, guests, c.nomineeKind) })),
-      }))}
+      categories={await ceremonyCategories(event.id)}
+      getBallots={getVoteBallotsAction}
     />
   );
 }

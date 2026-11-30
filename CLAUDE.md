@@ -11,7 +11,7 @@ El requisito central es la **confianza**: nadie (ni el organizador/admin) puede 
 - **Next.js (App Router) + TypeScript** — frontend y API (Route Handlers / Server Actions)
 - **Prisma + PostgreSQL en Neon** (capa gratuita)
 - **Tailwind CSS** para estilos, con tokens del design system (sección 9)
-- **Framer Motion** (animaciones). El confeti y la revelación son CSS puro (`components/ceremony/reveal.css`). Sin sonido en la ceremonia (decisión del usuario, 2026-11-14: molestaba)
+- **Framer Motion** (animaciones). El confeti y la revelación son CSS puro (`components/ceremony/reveal.css`). Sin sonido en la ceremonia (decisión del usuario, 2026-11-14: molestaba). En Nominar y Votar hay música de fondo opcional (decisión del usuario, 2026-11-29): botón ♪ junto al de tema (`components/ui/MusicToggle.tsx`), apagado al inicio, suena `public/musica/sala.mp3` en bucle; si el archivo no está, el botón no aparece
 - **libsodium-wrappers** — cifrado `crypto_box_seal` (sealed box) en el navegador
 - **zod** — validación de entradas
 - Deploy en **Vercel**; repositorio **público en GitHub** (transparencia: el grupo puede auditar el código)
@@ -250,7 +250,7 @@ Sin comprobantes: se quitaron el 2026-11-12 (con la lista de invitados y el rese
 | Ruta | Pantalla |
 |---|---|
 | `/admin` | Login con contraseña |
-| `/admin/evento` | Datos del evento, fase actual con botones para avanzar (con confirmación), horarios (nominaciones: abren + duración; votación: abre y cierra), link/QR de la sala para copiar, fotos grupales de la entrada de Nominados (hasta 3, con pie de foto) y «Volver a empezar» (decisión del usuario, 2026-11-25; `app/admin/reset-actions.ts`): **Reiniciar evento** (escribir REINICIAR) vuelve a Preparación, borra sin abrir papeletas, finalistas, participación y llaves, y conserva categorías con su orden, invitados con fotos, horarios y fotos grupales; **Empezar desde cero** (escribir BORRAR TODO) además borra categorías, invitados, horarios y fotos grupales |
+| `/admin/evento` | Datos del evento, fase actual con botones para avanzar (con confirmación), horarios (nominaciones: abren + duración; votación: abre y cierra), link/QR de la sala para copiar, fotos grupales de la entrada de Nominados (hasta 3, con pie de foto), **Ceremonia sin internet** (ver abajo) y «Volver a empezar» (decisión del usuario, 2026-11-25; `app/admin/reset-actions.ts`): **Reiniciar evento** (escribir REINICIAR) vuelve a Preparación, borra sin abrir papeletas, finalistas, participación y llaves, y conserva categorías con su orden, invitados con fotos, horarios y fotos grupales; **Empezar desde cero** (escribir BORRAR TODO) además borra categorías, invitados, horarios y fotos grupales |
 | `/admin/categorias` | CRUD de categorías, tipo PRIZE/HONORARY, consigna, orden arrastrable |
 | `/admin/participantes` | Lista de invitados: agregar (pegar nombres) y quitar, participación ✔/⏳, «bloqueado» para quien ya envió en la urna abierta y botón «Resetear nominación/voto» |
 | `/admin/cierre-nominaciones` | El notario carga su llave → descifrado y conteo en memoria → unificación de nombres (sin conteos) → cálculo automático de finalistas → envío solo de finalistas |
@@ -260,6 +260,7 @@ Sin comprobantes: se quitaron el 2026-11-12 (con la lista de invitados y el rese
 | Ruta | Pantalla |
 |---|---|
 | `/ceremonia` | Requiere sesión admin + llave privada de votación del notario. Portada → cuántos votaron → categorías una por una. Control con teclado (Espacio/→ siguiente, ← atrás, F pantalla completa), cursor oculto |
+| Archivo sin internet | Decisión del usuario, 2026-11-29: en `/admin/evento`, desde VOTING_CLOSED, «Descargar ceremonia (.html)» arma en el navegador un solo .html con la misma `CeremonyShow`, los estilos, las fuentes, las fotos y los votos **todavía sellados** (`getOfflineCeremonyAction`, `lib/ceremony/offlineFile.ts`). Se abre con doble clic y pide la llave de votación: sin miniaturas ni resultados adentro. El programa lo empaqueta `npm run build:offline` (Vite → `public/offline/ceremonia.js`, no se versiona; corre dentro de `npm run build`). Es la única excepción a «los votos solo se entregan en CEREMONY» |
 
 ---
 

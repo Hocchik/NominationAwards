@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "npm run build:offline && next build",
+    "build:offline": "node scripts/build-offline-ceremony.mjs",
     "start": "next start",
     "lint": "eslint",
     "postinstall": "prisma generate",
@@ -37,6 +38,7 @@
     "prisma": "7.10.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
+    "vite": "8.3.8",
     "vitest": "5.0.5"
   }
 }

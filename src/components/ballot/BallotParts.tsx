@@ -3,6 +3,7 @@ import type { CategoryType } from "@/generated/prisma/enums";
 import { Button } from "@/components/ui/Button";
 import { LogoMark } from "@/components/ui/Logo";
 import { AdminDoor } from "@/components/room/AdminDoor";
+import { MusicToggle } from "@/components/ui/MusicToggle";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { cn } from "@/lib/cn";
 
@@ -39,6 +40,7 @@ export function RoundBar({ label, step, adminDoor = false }: { label: string; st
       {adminDoor ? <AdminDoor>{brand}</AdminDoor> : brand}
       <span className="flex items-center gap-3">
         {step && <span className="font-display text-xs font-bold whitespace-nowrap tabular-nums">{step}</span>}
+        <MusicToggle className="min-h-9 px-2" />
         <ThemeToggle className="min-h-9 px-2" />
       </span>
     </div>

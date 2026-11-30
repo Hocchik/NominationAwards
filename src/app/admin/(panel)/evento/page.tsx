@@ -19,6 +19,7 @@ import { DangerZone } from "../../_components/DangerZone";
 import { EventSettingsForm } from "../../_components/EventSettingsForm";
 import { GroupPhotosForm } from "../../_components/GroupPhotosForm";
 import { NotaryStatus } from "../../_components/NotaryStatus";
+import { OfflineCeremonyDownload } from "../../_components/OfflineCeremonyDownload";
 import { PanelLoading } from "../../_components/PanelLoading";
 import { PhaseControl } from "../../_components/PhaseControl";
 import { RoomShare } from "../../_components/RoomShare";
@@ -111,6 +112,10 @@ async function EventPanel() {
           editable={canEditSchedule(event.phase)}
           nominationsCloseEditable={canEditNominationsClose(event.phase)}
         />
+      </SectionCard>
+
+      <SectionCard id="ceremonia-sin-internet" title="Ceremonia sin internet">
+        <OfflineCeremonyDownload available={event.phase === "VOTING_CLOSED" || event.phase === "CEREMONY"} />
       </SectionCard>
 
       <SectionCard id="volver-a-empezar" title="Volver a empezar" description="Para repetir el evento o hacer uno nuevo. Las papeletas se borran sin abrirse.">
