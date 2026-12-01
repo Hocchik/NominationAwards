@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Card } from "@/components/ui/Card";
 import { requireAdmin } from "@/lib/auth/admin";
 import { prisma } from "@/lib/db";
+import { categoryTitle } from "@/lib/event/categoryKinds";
 import { getCurrentEvent } from "@/lib/event/queries";
 import { canManageParticipants } from "@/lib/event/rules";
 import { openUrn } from "@/lib/event/urns";
@@ -64,6 +65,22 @@ async function ParticipantsPanel() {
         ).map((b) => b.participantId),
       )
     : new Set<string | null>();
+  // En qué categorías es finalista cada uno (para avisar antes de quitarlo de
+  // la lista): como nominado (solo o en pareja) o como autor de una frase.
+  const finalistRows = await prisma.finalist.findMany({
+    where: { category: { eventId: event.id }, OR: [{ participantId: { not: null } }, { partnerParticipantId: { not: null } }] },
+    select: { participantId: true, partnerParticipantId: true, authorName: true, category: { select: { name: true, framing: true } } },
+  });
+  const finalistIn = new Map<string, { nominee: string[]; author: string[] }>();
+  for (const f of finalistRows) {
+    const title = categoryTitle(f.category);
+    for (const id of [f.participantId, f.partnerParticipantId]) {
+      if (!id) continue;
+      const entry = finalistIn.get(id) ?? { nominee: [], author: [] };
+      (f.authorName ? entry.author : entry.nominee).push(title);
+      finalistIn.set(id, entry);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -103,7 +120,15 @@ async function ParticipantsPanel() {
         ) : (
           <ul>
             {guests.map((p) => (
-              <ParticipantRow key={p.id} p={p} openUrn={urn} editable={editable} canUndoReset={setAside.has(p.id)} />
+              <ParticipantRow
+                key={p.id}
+                p={p}
+                openUrn={urn}
+                editable={editable}
+                canUndoReset={setAside.has(p.id)}
+                finalistIn={finalistIn.get(p.id)}
+                votingOpen={event.phase === "VOTING"}
+              />
             ))}
           </ul>
         )}

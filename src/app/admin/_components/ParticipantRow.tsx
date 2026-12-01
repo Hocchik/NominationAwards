@@ -34,6 +34,8 @@ export function ParticipantRow({
   openUrn,
   editable,
   canUndoReset = false,
+  finalistIn,
+  votingOpen = false,
 }: {
   p: ParticipantRowData;
   /** Urna abierta ahora (se puede resetear un envío en ella), o null. */
@@ -41,6 +43,10 @@ export function ParticipantRow({
   editable: boolean;
   /** Un reseteo le apartó el sobre y todavía no envió otro: se puede deshacer. */
   canUndoReset?: boolean;
+  /** Categorías donde es finalista (nominado) o autor de una frase finalista. */
+  finalistIn?: { nominee: string[]; author: string[] };
+  /** Votación abierta: a un finalista ya no se le puede quitar. */
+  votingOpen?: boolean;
 }) {
   const [confirming, setConfirming] = useState<Confirming>(null);
   const [error, setError] = useState<string | null>(null);
@@ -69,12 +75,28 @@ export function ParticipantRow({
   const sentInOpenUrn = openUrn === "NOMINATION" ? p.hasNominated : openUrn === "VOTE" ? p.hasVoted : false;
   const words = openUrn ? PHASE_WORD[openUrn] : null;
 
+  const nomineeIn = finalistIn?.nominee ?? [];
+  const authorIn = finalistIn?.author ?? [];
+  // Con la votación abierta, un finalista no se puede quitar (ya hay votos con esa opción).
+  const removeBlocked = confirming === "remove" && votingOpen && nomineeIn.length > 0;
+
   const confirmText =
     confirming === "reset" && words
       ? words.noun === "voto"
         ? `¿Resetear el voto de ${p.displayName}? Su sobre se aparta sin abrirse y podrá votar de nuevo desde la sala. Si te equivocas, puedes deshacerlo mientras no vote otra vez.`
         : `¿Resetear la nominación de ${p.displayName}? Su sobre se aparta sin abrirse y podrá nominar de nuevo desde la sala. Si te equivocas, puedes deshacerlo mientras no nomine otra vez.`
-      : `¿Quitar a ${p.displayName} de la lista?${sentInOpenUrn && words ? ` Su ${words.noun} también se bota.` : ""}`;
+      : removeText();
+
+  function removeText(): string {
+    if (votingOpen && nomineeIn.length > 0) {
+      return `${p.displayName} es finalista en ${nomineeIn.join(", ")} y la votación ya está abierta: no se puede quitar, porque ya hay votos con esas opciones.`;
+    }
+    const parts = [`¿Quitar a ${p.displayName} de la lista?`];
+    if (sentInOpenUrn && words) parts.push(`Su ${words.noun} también se bota.`);
+    if (nomineeIn.length > 0) parts.push(`Es finalista en ${nomineeIn.join(", ")}: también sale de ${nomineeIn.length === 1 ? "esa categoría" : "esas categorías"}.`);
+    if (authorIn.length > 0) parts.push(`Su frase finalista en ${authorIn.join(", ")} se queda, con el autor como «de fuera».`);
+    return parts.join(" ");
+  }
 
   return (
     <li className="space-y-3 border-b border-line py-3.5 last:border-b-0">
@@ -180,7 +202,8 @@ export function ParticipantRow({
                 const result = await resetBallotAction(formData);
                 setError(result.ok ? null : (result.message ?? "No se pudo resetear."));
               } else {
-                await removeGuestAction(formData);
+                const result = await removeGuestAction(formData);
+                setError(result.ok ? null : (result.message ?? "No se pudo quitar."));
               }
               setConfirming(null);
             }}
@@ -189,9 +212,11 @@ export function ParticipantRow({
             <input type="hidden" name="id" value={p.id} />
             {openUrn && <input type="hidden" name="phase" value={openUrn} />}
             <span className="text-sm">{confirmText}</span>
-            <Button type="submit" variant="danger">
-              Sí
-            </Button>
+            {!removeBlocked && (
+              <Button type="submit" variant="danger">
+                Sí
+              </Button>
+            )}
             <Button variant="ghost" onClick={() => setConfirming(null)}>
               Cancelar
             </Button>

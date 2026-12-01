@@ -2,6 +2,7 @@ import "server-only";
 
 import type { BallotPhase } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/db";
+import { categoryTitle } from "@/lib/event/categoryKinds";
 
 // Envío atómico de una papeleta (CLAUDE.md §4, regla 4). Antes de tocar este
 // archivo, releer la sección 4.
@@ -155,14 +156,40 @@ export async function restoreBallot(input: {
   }
 }
 
+export type RemoveGuestResult =
+  | { ok: true; droppedFrom: string[] }
+  | { ok: false; reason: "finalist-voting"; categories: string[] };
+
 /**
  * Quita un nombre de la lista de invitados. Si ya envió su sobre en la urna
  * que está abierta, ese sobre también se bota; los de urnas ya cerradas no se
  * pueden identificar (ya no llevan nombre) y siguen contando.
+ *
+ * Si ya es finalista (decisión del usuario, 2026-12-01): antes de que abra la
+ * votación sale de esos finalistas (solo o en pareja); con la votación abierta
+ * no se puede quitar, porque ya hay votos con esas opciones. Si es el autor de
+ * una frase finalista, la frase se queda y su autor pasa a «de fuera».
  */
-export async function removeGuest(input: { eventId: string; participantId: string }): Promise<void> {
-  await prisma.$transaction(async (tx) => {
+export async function removeGuest(input: { eventId: string; participantId: string }): Promise<RemoveGuestResult> {
+  return prisma.$transaction(async (tx) => {
+    const event = await tx.event.findUniqueOrThrow({ where: { id: input.eventId }, select: { phase: true } });
+    const finalists = await tx.finalist.findMany({
+      where: {
+        category: { eventId: input.eventId },
+        OR: [{ participantId: input.participantId }, { partnerParticipantId: input.participantId }],
+      },
+      select: { id: true, authorName: true, category: { select: { name: true, framing: true } } },
+    });
+    const asNominee = finalists.filter((f) => !f.authorName);
+    const asAuthor = finalists.filter((f) => f.authorName);
+    const titles = (list: typeof finalists) => [...new Set(list.map((f) => categoryTitle(f.category)))];
+    if (asNominee.length > 0 && event.phase === "VOTING") {
+      return { ok: false, reason: "finalist-voting", categories: titles(asNominee) };
+    }
+    await tx.finalist.deleteMany({ where: { id: { in: asNominee.map((f) => f.id) } } });
+    await tx.finalist.updateMany({ where: { id: { in: asAuthor.map((f) => f.id) } }, data: { participantId: null } });
     await tx.ballot.deleteMany({ where: { eventId: input.eventId, participantId: input.participantId } });
     await tx.participant.deleteMany({ where: { id: input.participantId, eventId: input.eventId } });
+    return { ok: true, droppedFrom: titles(asNominee) };
   });
 }

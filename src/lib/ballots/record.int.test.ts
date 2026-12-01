@@ -153,3 +153,58 @@ describe("envío atómico y sobres con nombre", () => {
     expect(await prisma.ballot.count({ where: { eventId, participantId: { not: null } } })).toBe(0);
   });
 });
+
+describe("quitar a un finalista de la lista", () => {
+  const t = `__test_fin__${Date.now()}`;
+  let ev = "";
+  const people: Record<"xime" | "yago" | "zoe", string> = { xime: "", yago: "", zoe: "" };
+  let phraseId = "";
+
+  beforeAll(async () => {
+    const event = await prisma.event.create({
+      data: { name: t, roomCode: `F${Date.now().toString(36).toUpperCase()}`, phase: "FINALISTS_READY" },
+    });
+    ev = event.id;
+    for (const key of Object.keys(people) as (keyof typeof people)[]) {
+      people[key] = (await prisma.participant.create({ data: { eventId: ev, displayName: `${t}-${key}`, normalizedName: `${t}-${key}` } })).id;
+    }
+    const cat = (name: string, nomineeKind: "PERSON" | "PAIR" | "TEXT") =>
+      prisma.category.create({ data: { eventId: ev, name, description: "", type: "PRIZE", nomineeKind, requireAuthor: nomineeKind === "TEXT" } });
+    const person = await cat("El alma", "PERSON");
+    const pair = await cat("El dúo", "PAIR");
+    const text = await cat("La frase", "TEXT");
+    await prisma.finalist.createMany({
+      data: [
+        { categoryId: person.id, displayName: "Xime", participantId: people.xime },
+        { categoryId: person.id, displayName: "Zoe", participantId: people.zoe },
+        { categoryId: pair.id, displayName: "Xime y Yago", participantId: people.xime, partnerParticipantId: people.yago },
+      ],
+    });
+    phraseId = (await prisma.finalist.create({ data: { categoryId: text.id, displayName: "Ya fue", participantId: people.xime, authorName: "Xime" } })).id;
+  });
+
+  afterAll(async () => {
+    if (!ev) return;
+    await prisma.finalist.deleteMany({ where: { category: { eventId: ev } } });
+    await prisma.category.deleteMany({ where: { eventId: ev } });
+    await prisma.participant.deleteMany({ where: { eventId: ev } });
+    await prisma.event.delete({ where: { id: ev } });
+  });
+
+  it("antes de la votación sale de sus finalistas (solo y en pareja); su frase queda con autor de fuera", async () => {
+    const result = await removeGuest({ eventId: ev, participantId: people.xime });
+    expect(result).toEqual({ ok: true, droppedFrom: ["El alma", "El dúo"] });
+    expect(await prisma.finalist.count({ where: { category: { eventId: ev }, OR: [{ participantId: people.xime }, { partnerParticipantId: people.xime }] } })).toBe(0);
+    const phrase = await prisma.finalist.findUniqueOrThrow({ where: { id: phraseId } });
+    expect(phrase).toMatchObject({ displayName: "Ya fue", participantId: null, authorName: "Xime" });
+    expect(await prisma.participant.count({ where: { id: people.xime } })).toBe(0);
+  });
+
+  it("con la votación abierta, a un finalista no se le puede quitar", async () => {
+    await prisma.event.update({ where: { id: ev }, data: { phase: "VOTING" } });
+    expect(await removeGuest({ eventId: ev, participantId: people.zoe })).toEqual({ ok: false, reason: "finalist-voting", categories: ["El alma"] });
+    expect(await prisma.participant.count({ where: { id: people.zoe } })).toBe(1);
+    // Quien no es finalista sí se puede quitar.
+    expect(await removeGuest({ eventId: ev, participantId: people.yago })).toEqual({ ok: true, droppedFrom: [] });
+  });
+});

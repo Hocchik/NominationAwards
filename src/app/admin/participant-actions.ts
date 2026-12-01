@@ -147,13 +147,24 @@ export async function undoResetAction(formData: FormData): Promise<{ ok: boolean
   };
 }
 
-/** Quita un nombre de la lista; si ya envió en la urna abierta, ese sobre se bota. */
-export async function removeGuestAction(formData: FormData): Promise<void> {
+/**
+ * Quita un nombre de la lista; si ya envió en la urna abierta, ese sobre se
+ * bota. Si es finalista, sale de esos finalistas (o no se deja con la votación
+ * abierta): ver removeGuest.
+ */
+export async function removeGuestAction(formData: FormData): Promise<{ ok: boolean; message?: string }> {
   const event = await editableEvent();
   const id = String(formData.get("id") ?? "");
-  if (!event || !id) return;
-  await removeGuest({ eventId: event.id, participantId: id });
+  if (!event || !id) return { ok: false, message: "Ya no se puede cambiar la lista." };
+  const result = await removeGuest({ eventId: event.id, participantId: id });
+  if (!result.ok) {
+    return {
+      ok: false,
+      message: `Es finalista en ${result.categories.join(", ")} y la votación ya está abierta: no se puede quitar, porque ya hay votos con esas opciones.`,
+    };
+  }
   refresh();
+  return { ok: true };
 }
 
 /**
