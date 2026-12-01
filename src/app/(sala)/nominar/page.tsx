@@ -61,7 +61,9 @@ async function Nominate() {
 
   return (
     <NominationBallot
-      roomCode={event.roomCode}
+      // Borrador por persona: si otro entra en la misma pestaña, no ve lo que llevaba el anterior.
+      roomCode={`${event.roomCode}-${participant.id}`}
+      leaveAs={participant.displayName}
       eventName={event.name}
       closesAt={event.nominationsCloseAt?.toISOString() ?? null}
       categories={toNominate.map((c) => ({

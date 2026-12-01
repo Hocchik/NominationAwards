@@ -15,6 +15,7 @@ import {
 } from "@/components/ballot/BallotParts";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { NotMe } from "@/components/ballot/NotMe";
 import { CountdownStrip } from "@/components/ui/Countdown";
 import { LoaderOverlay } from "@/components/ui/Loader";
 import { LocalDateTime } from "@/components/ui/LocalDateTime";
@@ -91,6 +92,7 @@ export function VoteBallotForm({
   onSubmit,
   doneLink,
   autofill,
+  leaveAs,
 }: {
   roomCode: string;
   eventName: string;
@@ -104,6 +106,8 @@ export function VoteBallotForm({
   doneLink?: { href: string; label: string };
   /** Solo el demo: marca un voto por categoría para saltar directo a la revisión. */
   autofill?: () => Votes;
+  /** Nombre con el que entró (solo en la sala real): «Estás como X · ¿No eres tú? Salir». */
+  leaveAs?: string;
 }) {
   const [votes, setVotes] = useState<Votes>({});
   const [restored, setRestored] = useState(false);
@@ -209,6 +213,7 @@ export function VoteBallotForm({
           step={reviewing ? "Revisión" : `${pad(index + 1)} / ${pad(categories.length)}`}
         />
         {closesAt && <CountdownStrip label="La votación cierra en" target={closesAt} />}
+        {leaveAs && <NotMe name={leaveAs} draftKey={draftKey(roomCode)} next="votar" />}
         <Card className="space-y-3.5 px-[18px] py-[18px] sm:px-7 sm:py-6">
           <StepBar
             done={ids.map((id) => votes[id] !== undefined)}

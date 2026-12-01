@@ -13,6 +13,7 @@ import {
 } from "@/components/ballot/BallotParts";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { NotMe } from "@/components/ballot/NotMe";
 import { CountdownStrip } from "@/components/ui/Countdown";
 import { LoaderOverlay } from "@/components/ui/Loader";
 import type { CategoryFraming, CategoryType, NomineeKind } from "@/generated/prisma/enums";
@@ -77,6 +78,7 @@ export function NominationBallot({
   autofill,
   closesAt = null,
   group,
+  leaveAs,
 }: {
   roomCode: string;
   eventName: string;
@@ -99,6 +101,8 @@ export function NominationBallot({
   closesAt?: string | null;
   /** Todo el grupo, incluido uno mismo, para el botón «Ver a todo el grupo». */
   group?: GroupMember[];
+  /** Nombre con el que entró (solo en la sala real): «Estás como X · ¿No eres tú? Salir». */
+  leaveAs?: string;
 }) {
   const [selections, setSelections] = useState<Record<string, Nominee[]>>({});
   const [restored, setRestored] = useState(false);
@@ -230,6 +234,7 @@ export function NominationBallot({
           step={reviewing ? "Revisión" : `${pad(index + 1)} / ${pad(categories.length)}`}
         />
         {closesAt && <CountdownStrip label="Las nominaciones cierran en" target={closesAt} />}
+        {leaveAs && <NotMe name={leaveAs} draftKey={draftKey(roomCode)} next="nominar" />}
         <Card className="space-y-4 px-[18px] py-[18px] sm:px-7 sm:py-6">
           {!reviewing && category && (
             <>
