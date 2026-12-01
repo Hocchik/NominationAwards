@@ -31,6 +31,7 @@ import { NomineePicker } from "./NomineePicker";
 import { type NominationOption, OptionGrid } from "./OptionGrid";
 import { PairPicker } from "./PairPicker";
 import { TextPicker } from "./TextPicker";
+import { type GroupMember, GroupList } from "./GroupList";
 
 export interface NominationCategoryInfo {
   id: string;
@@ -75,6 +76,7 @@ export function NominationBallot({
   doneLink,
   autofill,
   closesAt = null,
+  group,
 }: {
   roomCode: string;
   eventName: string;
@@ -95,6 +97,8 @@ export function NominationBallot({
   autofill?: () => Record<string, Nominee[]>;
   /** Cuándo cierran las nominaciones: cuenta regresiva arriba de la papeleta. */
   closesAt?: string | null;
+  /** Todo el grupo, incluido uno mismo, para el botón «Ver a todo el grupo». */
+  group?: GroupMember[];
 }) {
   const [selections, setSelections] = useState<Record<string, Nominee[]>>({});
   const [restored, setRestored] = useState(false);
@@ -236,6 +240,7 @@ export function NominationBallot({
                 name={categoryTitle(category)}
                 description={category.description}
               />
+              {group && group.length > 0 && <GroupList members={group} selfId={self?.id} />}
               <p className="text-[13px] text-ink-soft" aria-live="polite">
                 {pickInstruction(category.nomineeKind, category.maxPicks, category.minPicks)}
                 {allowSkip && category.minPicks === 0 && category.nomineeKind !== "TEXT" && ", o déjala vacía"}

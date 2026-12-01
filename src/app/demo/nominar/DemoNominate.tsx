@@ -68,6 +68,7 @@ export function DemoNominate() {
       ballotBytes={nominationBallotBytes(DEMO_CATEGORIES)}
       selfName={self.name}
       self={DEMO_CANDIDATES.find((p) => p.id === self.id)}
+      group={DEMO_CANDIDATES.map((p) => ({ id: p.id, name: p.name, nickname: p.aliases?.[0] ?? null, photoUrl: p.photoUrl ?? null }))}
       onSubmit={async () => {
         // Ya va sellada con la llave del demo; no sale del navegador. La pausa
         // deja ver la carga, como cuando se envía en el evento real.

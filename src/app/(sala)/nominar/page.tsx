@@ -84,6 +84,8 @@ async function Nominate() {
       ballotBytes={nominationBallotBytes(categories)}
       selfName={participant.displayName}
       self={{ id: participant.id, name: participant.displayName, aliases: [...participant.aliases, ...participant.searchNames], photoUrl: participant.photoUrl }}
+      // «Ver a todo el grupo»: solo nombre, foto y primer apodo (los nombres de búsqueda no se muestran).
+      group={[participant, ...approved].map((p) => ({ id: p.id, name: p.displayName, nickname: p.aliases[0] ?? null, photoUrl: p.photoUrl }))}
     />
   );
 }

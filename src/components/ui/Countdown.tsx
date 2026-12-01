@@ -62,7 +62,7 @@ export function CountdownStrip({ label, target, className }: { label: string; ta
       <span className="text-[10px] font-bold tracking-[0.16em] text-ink-soft uppercase">
         {left === 0 ? "Ya cerró" : urgent ? "¡Última hora!" : label}
       </span>
-      <span className={cn("font-display text-sm font-bold tabular-nums sm:text-base", urgent || left === 0 ? "text-sage" : "text-copper")}>
+      <span className={cn("shrink-0 font-display text-sm font-bold whitespace-nowrap tabular-nums sm:text-base", urgent || left === 0 ? "text-sage" : "text-copper")}>
         {values
           ? values
               .map((v, i) => ({ v, u: short[i]! }))
