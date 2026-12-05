@@ -18,4 +18,12 @@ describe("foto de una pareja", () => {
     expect(shown).toMatchObject({ kind: "pair", photoUrl: "data:image/jpeg;base64,Sk9JTlQ=", partnerPhotoUrl: null, jointPhoto: true });
     expect(shown.nickname).toBe("Anita y Bruno"); // sigue siendo pareja: «¡Felicidades a los dos!»
   });
+
+  it("las fotos siguen el orden del nombre aunque las personas estén guardadas al revés", () => {
+    // El nombre va en orden alfabético; aquí la primera persona guardada es Bruno.
+    const shown = finalistDisplay({ ...pair, participantId: "b", partnerParticipantId: "a" }, guests, "PAIR");
+    expect(shown.photoUrl).toBe(guests.get("a")!.photoUrl); // Ana, la del primer nombre, a la izquierda
+    expect(shown.partnerPhotoUrl).toBe(guests.get("b")!.photoUrl);
+    expect(shown.nickname).toBe("Anita y Bruno");
+  });
 });

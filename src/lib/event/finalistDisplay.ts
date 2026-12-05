@@ -47,15 +47,24 @@ export function kindOf(nomineeKind: NomineeKind | undefined): FinalistKind {
 export function finalistDisplay(f: FinalistRow, guests: Map<string, GuestInfo>, nomineeKind?: NomineeKind): FinalistDisplay {
   const a = f.participantId ? guests.get(f.participantId) : undefined;
   if (f.partnerParticipantId) {
-    const b = guests.get(f.partnerParticipantId);
+    let first = a;
+    let second = guests.get(f.partnerParticipantId);
+    // El nombre de la pareja va en orden alfabético («Ana Luna y Andrés Pineda»)
+    // y las fotos deben seguir ese mismo orden: la de la izquierda es la del
+    // primer nombre. (Los finalistas guardados antes podían tener las personas
+    // al revés: se acomodan aquí, sin tocar la base.)
+    if (first && second && !f.displayName.startsWith(`${first.displayName} y `) && f.displayName.startsWith(`${second.displayName} y `)) {
+      [first, second] = [second, first];
+    }
+    const b = second;
     const short = (g: GuestInfo | undefined) => (g ? (g.aliases[0] ?? firstName(g.displayName)) : null);
-    const both = [short(a), short(b)].filter(Boolean);
+    const both = [short(first), short(b)].filter(Boolean);
     // Sin foto propia, las dos fotos de Participantes partidas al medio; con una
     // foto conjunta subida en Finalistas, esa foto entera (decisión del usuario, 2026-12-05).
     const joint = Boolean(f.photoUrl);
     return {
       kind: "pair",
-      photoUrl: f.photoUrl ?? a?.photoUrl ?? null,
+      photoUrl: f.photoUrl ?? first?.photoUrl ?? null,
       partnerPhotoUrl: joint ? null : (b?.photoUrl ?? null),
       jointPhoto: joint,
       nickname: both.length === 2 ? both.join(" y ") : null,

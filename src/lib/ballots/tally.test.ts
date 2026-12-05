@@ -61,6 +61,13 @@ describe("parejas y opciones", () => {
     expect(entries["pp:ana+bruno"]).toMatchObject({ name: "Ana Prueba y Bruno Prueba", participantId: "ana", partnerParticipantId: "bruno" });
   });
 
+  it("las personas de la pareja quedan en el mismo orden que el nombre (para que las fotos coincidan)", () => {
+    const pairs = { id: "c1", nomineeKind: "PAIR" as const, maxPicks: 1, allowExternal: false };
+    // Por código, «a1» va antes que «z1»; por nombre, Ana (z1) va antes que Zoe (a1).
+    const { entries } = tallyNominations([ballot({ c1: [{ type: "pair", ids: ["a1", "z1"] }] })], [pairs], { a1: "Zoe", z1: "Ana" });
+    expect(Object.values(entries)[0]).toMatchObject({ name: "Ana y Zoe", participantId: "z1", partnerParticipantId: "a1" });
+  });
+
   it("las opciones cuentan solo si existen", () => {
     const profes = { id: "c1", nomineeKind: "OPTION" as const, maxPicks: 3, allowExternal: false };
     const { counts, entries } = tallyNominations(

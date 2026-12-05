@@ -167,7 +167,10 @@ function describe(
     case "pair": {
       const [a, b] = [...nominee.ids].sort();
       if (a === b || !(a in participantNames) || !(b in participantNames)) return null;
-      return { ...base, name: pairName(participantNames[a], participantNames[b]), participantId: a, partnerParticipantId: b };
+      // Las dos personas en el mismo orden que el nombre (alfabético): así la
+      // primera foto es la del primer nombre.
+      const [first, second] = participantNames[a].localeCompare(participantNames[b], "es") <= 0 ? [a, b] : [b, a];
+      return { ...base, name: pairName(participantNames[a], participantNames[b]), participantId: first, partnerParticipantId: second };
     }
     case "option":
       return nominee.id in optionLabels ? { ...base, name: optionLabels[nominee.id], optionId: nominee.id } : null;
