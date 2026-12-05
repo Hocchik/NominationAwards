@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/Card";
 import { Logo } from "@/components/ui/Logo";
+import { BackLink } from "./BackLink";
 
 export const metadata: Metadata = {
   title: "¿Quién puede ver mi voto?",
@@ -22,7 +23,10 @@ function Point({ title, children }: { title: string; children: ReactNode }) {
 export default function TransparencyPage() {
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 space-y-8 px-4 py-10">
-      <Logo />
+      <div className="flex items-center justify-between gap-4">
+        <Logo />
+        <BackLink />
+      </div>
       <div className="space-y-3">
         <h1 className="font-display text-4xl leading-tight font-extrabold">¿Quién puede ver mi voto?</h1>
         <p className="inline-block bg-copper px-3 py-1 font-display text-3xl font-extrabold text-ink uppercase chamfer-10">Nadie.</p>
@@ -84,6 +88,8 @@ export default function TransparencyPage() {
           .
         </p>
       </Point>
+
+      <BackLink className="text-ink" />
     </main>
   );
 }

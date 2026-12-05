@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { Event, Participant } from "@/generated/prisma/client";
 import type { EventPhase } from "@/generated/prisma/enums";
 import { type BoardCategory, NomineesShow, type VoteCta } from "@/components/nominees/NomineesShow";
@@ -24,14 +23,6 @@ export function NomineesView({ event, participant }: { event: Event; participant
         <AdminDoor>
           <Logo className="py-3" />
         </AdminDoor>
-        <nav aria-label="Sala" className="flex gap-6 text-[15px] font-semibold max-sm:w-full">
-          <span aria-current="page" className="border-b-[3px] border-copper pt-3 pb-2.5 sm:pt-5 sm:pb-4">
-            Nominados
-          </span>
-          <Link href="/transparencia" className="pt-3 pb-3 text-ink-soft hover:text-ink sm:pt-5 sm:pb-[19px]">
-            ¿Quién ve mi voto?
-          </Link>
-        </nav>
       </header>
       <Nominees event={event} participant={participant} />
     </main>
