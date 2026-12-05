@@ -149,8 +149,8 @@ export function NomineesShow({
                     <span className="nx-fill">
                       <span className="nx-zoom">
                         {photo?.photoUrl ? (
-                          // .photo-duotone fija position:relative fuera de las capas de Tailwind: el estilo en línea lo gana
-                          <span className="photo-duotone" style={{ position: "absolute", inset: 0, display: "block" }}>
+                          // Color normal de la foto (decisión del usuario, 2026-12-05: sin duotono)
+                          <span style={{ position: "absolute", inset: 0, display: "block" }}>
                             {/* eslint-disable-next-line @next/next/no-img-element -- foto guardada como data URL */}
                             <img src={photo.photoUrl} alt="" />
                           </span>
@@ -363,15 +363,15 @@ function Chapter({
           </h2>
           <p className="mt-4 text-[17px] leading-relaxed text-ink-soft lg:hidden">{category.description}</p>
 
-          <ul className="mt-10 grid grid-cols-2 gap-x-3.5 gap-y-8 lg:mt-16 lg:gap-x-9 lg:gap-y-12">
+          <ul className="mt-10 grid grid-cols-2 gap-x-3.5 gap-y-8 lg:mt-14 lg:grid-cols-12 lg:gap-x-5 lg:gap-y-10">
             {revealed
               ? category.finalists.map((f, i) => (
-                  <li key={f.id} className={cn("nx-card", i % 2 === 1 && "mt-11 lg:mt-24")}>
-                    <FinalistCard finalist={f} number={i + 1} />
+                  <li key={f.id} className={cn("nx-card", i % 2 === 1 && "mt-11 lg:mt-0", cardSpan(category.finalists.length, i))}>
+                    <FinalistCard finalist={f} number={i + 1} compact={category.finalists.length >= 4} />
                   </li>
                 ))
               : Array.from({ length: slots }, (_, i) => (
-                  <li key={i} className={cn("nx-card", i % 2 === 1 && "mt-11 lg:mt-24")}>
+                  <li key={i} className={cn("nx-card", i % 2 === 1 && "mt-11 lg:mt-0", cardSpan(slots, i))}>
                     <div className="card-facedown grid aspect-[4/5] place-items-center border border-line chamfer-14">
                       <span aria-hidden="true" className="font-display text-5xl font-black text-(--accent) lg:text-7xl">
                         ?
@@ -389,10 +389,9 @@ function Chapter({
 
 function CardPhoto({ photoUrl, name, small = false }: { photoUrl: string | null | undefined; name: string; small?: boolean }) {
   return photoUrl ? (
-    <div className="photo-duotone size-full">
-      {/* eslint-disable-next-line @next/next/no-img-element -- foto pequeña guardada como data URL */}
-      <img src={photoUrl} alt={`Foto de ${name}`} className="size-full object-cover" />
-    </div>
+    // Color normal de la foto (decisión del usuario, 2026-12-05: sin duotono)
+    // eslint-disable-next-line @next/next/no-img-element -- foto pequeña guardada como data URL
+    <img src={photoUrl} alt={`Foto de ${name}`} className="size-full object-cover" />
   ) : (
     <span
       className={cn(
@@ -405,13 +404,24 @@ function CardPhoto({ photoUrl, name, small = false }: { photoUrl: string | null 
   );
 }
 
-function FinalistCard({ finalist, number }: { finalist: BoardFinalist; number: number }) {
+/**
+ * Cuánto ocupa cada tarjeta en la grilla de 12 columnas de PC: 4 finalistas en
+ * una fila, 3 en una fila, y con 5, tres arriba y dos abajo centrados. En el
+ * celular siguen de a 2, con la segunda un poco más abajo (decisión del usuario, 2026-12-05).
+ */
+function cardSpan(total: number, index: number): string {
+  if (total === 4) return "lg:col-span-3";
+  if (total === 5 && index === 3) return "lg:col-span-4 lg:col-start-3";
+  return "lg:col-span-4";
+}
+
+function FinalistCard({ finalist, number, compact = false }: { finalist: BoardFinalist; number: number; compact?: boolean }) {
   // Pareja: la foto partida al medio, una mitad para cada uno.
   const at = finalist.name.indexOf(" y ");
   const halves = at < 0 ? [finalist.name, ""] : [finalist.name.slice(0, at), finalist.name.slice(at + 3)];
   return (
     <article>
-      <div className="relative aspect-[4/5] bg-(--accent) p-px chamfer-14 lg:chamfer-22">
+      <div className="relative aspect-[4/5] bg-(--accent) p-px chamfer-14 lg:chamfer-18">
         <div className="relative size-full overflow-hidden [clip-path:inherit]">
           {finalist.kind === "pair" ? (
             <div className="grid size-full grid-cols-2 gap-[3px] bg-bg">
@@ -434,7 +444,7 @@ function FinalistCard({ finalist, number }: { finalist: BoardFinalist; number: n
         className={cn(
           "mt-3 font-display leading-tight font-bold tracking-[-0.02em] lg:mt-5",
           // Una frase larga no puede verse del tamaño de un nombre
-          finalist.name.length > 40 ? "text-sm lg:text-lg" : "text-base lg:text-[27px]",
+          finalist.name.length > 40 ? "text-sm lg:text-lg" : compact ? "text-base lg:text-[22px]" : "text-base lg:text-[27px]",
         )}
       >
         {finalist.name.length > 40 ? `«${finalist.name}»` : finalist.name}

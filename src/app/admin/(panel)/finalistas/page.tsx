@@ -152,6 +152,7 @@ async function FinalistsPanel() {
                     photoUrl: f.photoUrl,
                     blurb: f.blurb,
                     author: f.authorName,
+                    text: category.nomineeKind === "TEXT",
                   }}
                 />
               ))}

@@ -3,7 +3,7 @@
 import { type ChangeEvent, useActionState, useState, useTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { initials } from "@/lib/initials";
-import { setFinalistPhotoAction, updateFinalistBlurbAction } from "../../finalist-actions";
+import { setFinalistPhotoAction, updateFinalistBlurbAction, updateFinalistTextAction } from "../../finalist-actions";
 
 // La foto se reduce en el navegador (máx. 480 px, JPEG) antes de enviarla:
 // así pesa unas decenas de KB y cabe en la base sin servicios extra.
@@ -30,12 +30,23 @@ export interface FinalistCardData {
   blurb: string | null;
   /** Quién dijo la frase (La mejor frase). */
   author?: string | null;
+  /** Texto libre (frase o profe): su texto se puede corregir. */
+  text?: boolean;
 }
 
 export function FinalistCard({ finalist, editable }: { finalist: FinalistCardData; editable: boolean }) {
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [photoPending, startPhoto] = useTransition();
   const [state, formAction, pending] = useActionState(updateFinalistBlurbAction, { ok: false });
+  const [fixing, setFixing] = useState(false);
+  const [textState, textAction, textPending] = useActionState(
+    async (prev: { ok: boolean; message?: string }, formData: FormData) => {
+      const result = await updateFinalistTextAction(prev, formData);
+      if (result.ok) setFixing(false);
+      return result;
+    },
+    { ok: false },
+  );
 
   function pickPhoto(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -72,6 +83,56 @@ export function FinalistCard({ finalist, editable }: { finalist: FinalistCardDat
           </p>
         </div>
       </div>
+
+      {editable && finalist.text && (
+        fixing ? (
+          <form action={textAction} className="space-y-2 border border-line-strong p-3">
+            <input type="hidden" name="id" value={finalist.id} />
+            <label htmlFor={`texto-${finalist.id}`} className="block text-sm font-semibold">
+              Corregir texto
+            </label>
+            <textarea
+              id={`texto-${finalist.id}`}
+              name="displayName"
+              defaultValue={finalist.displayName}
+              maxLength={140}
+              rows={3}
+              className="w-full border border-line bg-sheet px-3 py-2 text-sm text-ink"
+            />
+            {finalist.author && finalist.external && (
+              <>
+                <label htmlFor={`autor-${finalist.id}`} className="block text-sm text-ink-soft">
+                  La dijo (de fuera)
+                </label>
+                <input
+                  id={`autor-${finalist.id}`}
+                  name="authorName"
+                  defaultValue={finalist.author}
+                  maxLength={40}
+                  className="min-h-11 w-full border border-line bg-sheet px-3 text-sm text-ink"
+                />
+              </>
+            )}
+            <p className="text-xs text-ink-soft">Así se verá al votar y en la ceremonia. Los votos no cambian.</p>
+            <div className="flex gap-2">
+              <Button type="submit" variant="secondary" disabled={textPending}>
+                {textPending ? "Guardando…" : "Guardar texto"}
+              </Button>
+              <Button variant="ghost" onClick={() => setFixing(false)} disabled={textPending}>
+                Cancelar
+              </Button>
+            </div>
+            {textState.message && !textState.ok && <p role="alert" className="text-xs text-danger">{textState.message}</p>}
+          </form>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="ghost" onClick={() => setFixing(true)}>
+              Corregir texto
+            </Button>
+            {textState.ok && textState.message && <span role="status" className="text-xs text-success">{textState.message}</span>}
+          </div>
+        )
+      )}
 
       {editable && (
         <>

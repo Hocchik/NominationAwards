@@ -3,13 +3,14 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/admin";
+import { TEXT_MAX, cleanExternalName, cleanText } from "@/lib/ballots/nomination";
 import { prisma } from "@/lib/db";
 import { phaseIndex } from "@/lib/event/phases";
 import { getCurrentEvent } from "@/lib/event/queries";
 import { canEditVoteRules } from "@/lib/event/rules";
 
 // Finalistas (CLAUDE.md §3, paso 4): elegir qué categorías pasan a la
-// votación y foto o frase opcional por finalista. El orden de la ceremonia se
+// votación, foto o frase opcional por finalista y corregir el texto de frases y profes. El orden de la ceremonia se
 // acomoda aparte (reveal-actions.ts) y activar una categoría no lo cambia.
 
 /** Evento con finalistas y todavía antes de la votación (o de la ceremonia). */
@@ -83,4 +84,42 @@ export async function setFinalistPhotoAction(
   await prisma.finalist.update({ where: { id: finalist.id }, data: { photoUrl: dataUrl } });
   refresh();
   return { ok: true };
+}
+
+/**
+ * Corregir el texto de un finalista de texto libre (frase o profe) ya guardado
+ * (decisión del usuario, 2026-12-05): faltas, emojis o una frase muy larga. Si
+ * la dijo alguien de fuera, también su nombre. Los votos apuntan al finalista,
+ * no al texto, así que corregirlo no cambia ningún voto. Hasta la ceremonia.
+ */
+export async function updateFinalistTextAction(
+  _prev: { ok: boolean; message?: string },
+  formData: FormData,
+): Promise<{ ok: boolean; message?: string }> {
+  const event = await eventAfterClosing("CEREMONY");
+  if (!event) return { ok: false, message: "Ya no se pueden editar los finalistas." };
+  const finalist = await prisma.finalist.findFirst({
+    where: { id: String(formData.get("id") ?? ""), category: { eventId: event.id } },
+    select: { id: true, authorName: true, participantId: true, category: { select: { nomineeKind: true } } },
+  });
+  if (!finalist) return { ok: false, message: "Ese finalista ya no existe." };
+  if (finalist.category.nomineeKind !== "TEXT") return { ok: false, message: "Solo se corrige el texto de frases y profes." };
+
+  const text = cleanText(String(formData.get("displayName") ?? ""));
+  if (text.length < 2) return { ok: false, message: "Escribe al menos 2 caracteres." };
+  if (text.length > TEXT_MAX) return { ok: false, message: `Puede tener hasta ${TEXT_MAX} caracteres.` };
+
+  // Solo el autor de fuera se escribe a mano; el del grupo es un invitado de la lista.
+  const externalAuthor = finalist.authorName !== null && finalist.participantId === null;
+  let authorName: string | undefined;
+  if (externalAuthor) {
+    authorName = cleanExternalName(String(formData.get("authorName") ?? ""));
+    if (authorName.length < 2) return { ok: false, message: "Escribe quién la dijo (al menos 2 caracteres)." };
+  }
+  await prisma.finalist.update({
+    where: { id: finalist.id },
+    data: { displayName: text, ...(authorName !== undefined && { authorName }) },
+  });
+  refresh();
+  return { ok: true, message: "Texto corregido." };
 }
