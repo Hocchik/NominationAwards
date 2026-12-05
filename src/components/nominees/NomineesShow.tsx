@@ -7,6 +7,7 @@ import type { CategoryFraming } from "@/generated/prisma/enums";
 import { categoryKicker, categoryTitle } from "@/lib/event/categoryKinds";
 import type { FinalistKind } from "@/lib/event/finalistDisplay";
 import { CategoryNav } from "./CategoryNav";
+import { PairZoom } from "./PairZoom";
 import { cn } from "@/lib/cn";
 import type { GroupPhotoView } from "@/lib/event/groupPhotos";
 import { initials } from "@/lib/initials";
@@ -30,6 +31,8 @@ export interface BoardFinalist {
   /** Persona, pareja (dos fotos) u opción del organizador. */
   kind?: FinalistKind;
   partnerPhotoUrl?: string | null;
+  /** Pareja con foto conjunta: se muestra entera. */
+  jointPhoto?: boolean;
   /** Detalle de una opción: quién dijo la frase, el curso del profe… */
   blurb?: string | null;
   /** Quién dijo la frase (La mejor frase). */
@@ -367,7 +370,7 @@ function Chapter({
             {revealed
               ? category.finalists.map((f, i) => (
                   <li key={f.id} className={cn("nx-card", i % 2 === 1 && "mt-11 lg:mt-0", cardSpan(category.finalists.length, i))}>
-                    <FinalistCard finalist={f} number={i + 1} compact={category.finalists.length >= 4} />
+                    <FinalistCard finalist={f} compact={category.finalists.length >= 4} />
                   </li>
                 ))
               : Array.from({ length: slots }, (_, i) => (
@@ -415,31 +418,47 @@ function cardSpan(total: number, index: number): string {
   return "lg:col-span-4";
 }
 
-function FinalistCard({ finalist, number, compact = false }: { finalist: BoardFinalist; number: number; compact?: boolean }) {
+function FinalistCard({ finalist, compact = false }: { finalist: BoardFinalist; compact?: boolean }) {
   // Pareja: la foto partida al medio, una mitad para cada uno.
   const at = finalist.name.indexOf(" y ");
   const halves = at < 0 ? [finalist.name, ""] : [finalist.name.slice(0, at), finalist.name.slice(at + 3)];
+  // Sin «Nº 01»: solo la foto (decisión del usuario, 2026-12-05).
+  const photo = (
+    <div className="relative aspect-[4/5] bg-(--accent) p-px chamfer-14 lg:chamfer-18">
+      <div className="relative size-full overflow-hidden [clip-path:inherit]">
+        {finalist.kind === "pair" && !finalist.jointPhoto ? (
+          <div className="grid size-full grid-cols-2 gap-[3px] bg-bg">
+            <div className="relative overflow-hidden">
+              <CardPhoto photoUrl={finalist.photoUrl} name={halves[0]!} small />
+            </div>
+            <div className="relative overflow-hidden">
+              <CardPhoto photoUrl={finalist.partnerPhotoUrl} name={halves[1]!} small />
+            </div>
+          </div>
+        ) : (
+          <CardPhoto photoUrl={finalist.photoUrl} name={finalist.author ?? finalist.name} />
+        )}
+      </div>
+    </div>
+  );
   return (
     <article>
-      <div className="relative aspect-[4/5] bg-(--accent) p-px chamfer-14 lg:chamfer-18">
-        <div className="relative size-full overflow-hidden [clip-path:inherit]">
-          {finalist.kind === "pair" ? (
-            <div className="grid size-full grid-cols-2 gap-[3px] bg-bg">
-              <div className="relative overflow-hidden">
-                <CardPhoto photoUrl={finalist.photoUrl} name={halves[0]!} small />
-              </div>
-              <div className="relative overflow-hidden">
-                <CardPhoto photoUrl={finalist.partnerPhotoUrl} name={halves[1]!} small />
-              </div>
-            </div>
-          ) : (
-            <CardPhoto photoUrl={finalist.photoUrl} name={finalist.author ?? finalist.name} />
-          )}
-          <span className="absolute top-2.5 left-3 bg-black px-2 py-1 font-display text-[10px] font-bold tracking-[0.14em] text-white lg:top-4 lg:left-5 lg:text-xs">
-            Nº {String(number).padStart(2, "0")}
-          </span>
-        </div>
-      </div>
+      {finalist.kind === "pair" ? (
+        // Con un toque se ven las dos fotos en grande (solo para mirar).
+        <PairZoom
+          title={finalist.name}
+          nickname={finalist.nickname}
+          jointPhotoUrl={finalist.jointPhoto ? finalist.photoUrl : null}
+          halves={[
+            { name: halves[0]!, photoUrl: finalist.photoUrl },
+            { name: halves[1]!, photoUrl: finalist.partnerPhotoUrl },
+          ]}
+        >
+          {photo}
+        </PairZoom>
+      ) : (
+        photo
+      )}
       <h3
         className={cn(
           "mt-3 font-display leading-tight font-bold tracking-[-0.02em] lg:mt-5",

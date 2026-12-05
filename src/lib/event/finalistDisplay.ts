@@ -34,6 +34,8 @@ export interface FinalistDisplay {
   external: boolean;
   /** Quién dijo la frase («— Gabriel Mendoza»); null si no es una frase con autor. */
   author: string | null;
+  /** Pareja con foto propia (la que subió el organizador): se usa entera, sin partirla. */
+  jointPhoto?: boolean;
 }
 
 const firstName = (name: string) => name.split(/\s+/)[0] ?? name;
@@ -48,10 +50,14 @@ export function finalistDisplay(f: FinalistRow, guests: Map<string, GuestInfo>, 
     const b = guests.get(f.partnerParticipantId);
     const short = (g: GuestInfo | undefined) => (g ? (g.aliases[0] ?? firstName(g.displayName)) : null);
     const both = [short(a), short(b)].filter(Boolean);
+    // Sin foto propia, las dos fotos de Participantes partidas al medio; con una
+    // foto conjunta subida en Finalistas, esa foto entera (decisión del usuario, 2026-12-05).
+    const joint = Boolean(f.photoUrl);
     return {
       kind: "pair",
       photoUrl: f.photoUrl ?? a?.photoUrl ?? null,
-      partnerPhotoUrl: b?.photoUrl ?? null,
+      partnerPhotoUrl: joint ? null : (b?.photoUrl ?? null),
+      jointPhoto: joint,
       nickname: both.length === 2 ? both.join(" y ") : null,
       external: false,
       author: null,

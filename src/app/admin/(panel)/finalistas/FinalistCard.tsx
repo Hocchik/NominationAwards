@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/Button";
 import { initials } from "@/lib/initials";
 import { setFinalistPhotoAction, updateFinalistBlurbAction, updateFinalistTextAction } from "../../finalist-actions";
 
-// La foto se reduce en el navegador (máx. 480 px, JPEG) antes de enviarla:
-// así pesa unas decenas de KB y cabe en la base sin servicios extra.
-const MAX_SIDE = 480;
+// La foto se reduce en el navegador (máx. 720 px, JPEG) antes de enviarla:
+// así pesa poco y cabe en la base sin servicios extra, y una foto conjunta de
+// pareja todavía se ve bien en grande.
+const MAX_SIDE = 720;
 
 async function resizeToJpeg(file: File): Promise<string> {
   const bitmap = await createImageBitmap(file);

@@ -38,6 +38,8 @@ interface FinalistInfo {
   /** Pareja: lleva las dos fotos. */
   kind?: "person" | "pair" | "option";
   partnerPhotoUrl?: string | null;
+  /** Pareja con foto conjunta: se muestra entera. */
+  jointPhoto?: boolean;
 }
 
 /** Foto chica de la fila (en parejas, partida al medio). */
@@ -53,7 +55,7 @@ function Thumb({ finalist }: { finalist: FinalistInfo }) {
         {initials(name)}
       </span>
     );
-  if (finalist.kind === "pair") {
+  if (finalist.kind === "pair" && !finalist.jointPhoto) {
     const at = finalist.name.indexOf(" y ");
     const [a, b] = at < 0 ? [finalist.name, ""] : [finalist.name.slice(0, at), finalist.name.slice(at + 3)];
     return (

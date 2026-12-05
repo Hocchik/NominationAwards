@@ -78,7 +78,7 @@ export async function setFinalistPhotoAction(
   if (!event) return { ok: false, message: "Ya no se pueden editar los finalistas." };
   const finalist = await ownFinalist(event.id, finalistId);
   if (!finalist) return { ok: false, message: "Ese finalista ya no existe." };
-  if (dataUrl !== null && (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(dataUrl) || dataUrl.length > 200_000)) {
+  if (dataUrl !== null && (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(dataUrl) || dataUrl.length > 400_000)) {
     return { ok: false, message: "La foto no tiene el formato esperado o es muy grande." };
   }
   await prisma.finalist.update({ where: { id: finalist.id }, data: { photoUrl: dataUrl } });

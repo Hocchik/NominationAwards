@@ -81,6 +81,7 @@ async function Vote() {
             name: f.displayName,
             photoUrl: shown.photoUrl,
             partnerPhotoUrl: shown.partnerPhotoUrl,
+            jointPhoto: shown.jointPhoto,
             kind: shown.kind,
             blurb: f.blurb,
             author: shown.author,

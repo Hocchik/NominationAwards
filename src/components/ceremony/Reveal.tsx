@@ -63,12 +63,13 @@ function PhotoOrInitials({ photoUrl, name, size }: { photoUrl: string | null | u
 
 function Photo({ finalist, initialsSize }: { finalist: StageFinalist; initialsSize: number }) {
   // Las parejas van con la foto partida al medio: una mitad para cada uno.
-  const [a, b] = finalist.kind === "pair" ? pairParts(finalist.name) : [finalist.name, ""];
+  const split = finalist.kind === "pair" && !finalist.jointPhoto; // con foto conjunta, va entera
+  const [a, b] = split ? pairParts(finalist.name) : [finalist.name, ""];
   return (
     <span className="rv-frame">
       <span className="rv-fill">
         <span className="rv-photo">
-          {finalist.kind === "pair" ? (
+          {split ? (
             <>
               <span className="rv-half">
                 <PhotoOrInitials photoUrl={finalist.photoUrl} name={a} size={Math.round(initialsSize * 0.62)} />
