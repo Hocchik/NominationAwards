@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Event, Participant } from "@/generated/prisma/client";
 import type { EventPhase } from "@/generated/prisma/enums";
-import { type BoardCategory, type ClosingLine, NomineesShow, type VoteCta } from "@/components/nominees/NomineesShow";
+import { type BoardCategory, NomineesShow, type VoteCta } from "@/components/nominees/NomineesShow";
 import { AdminDoor } from "@/components/room/AdminDoor";
 import { Logo } from "@/components/ui/Logo";
 import { prisma } from "@/lib/db";
@@ -100,19 +100,8 @@ async function Nominees({ event, participant }: { event: Event; participant: Par
       groupPhotos={groupPhotoSlots(savedPhotos)}
       countdown={countdown && { title: countdown.title, target: countdown.target.toISOString() }}
       vote={vote}
-      closing={closingLine(event.phase, revealed, totalFinalists, board.length)}
     />
   );
-}
-
-/** La frase de la última diapositiva de la entrada. */
-function closingLine(phase: EventPhase, revealed: boolean, finalists: number, categories: number): ClosingLine {
-  const count = plural(categories, "categoría", "categorías");
-  if (!revealed) return { lead: `${count}.`, em: "Los nominados", tail: "se revelan pronto." };
-  const lead = `${plural(finalists, "nominado", "nominados")} en ${count}.`;
-  return phase === "FINALISTS_READY" || phase === "VOTING"
-    ? { lead, em: "Ahora te toca", tail: "elegir al ganador." }
-    : { lead, em: "El grupo", tail: "ya eligió." };
 }
 
 /** El botón Votar según su estado: con link solo cuando se puede votar. */

@@ -61,8 +61,8 @@ export interface VoteCta {
   loadingLabel?: string;
 }
 
-/** Frase final de la entrada: «{lead} <em>{em}</em> {tail}». */
-export interface ClosingLine {
+/** Frase de una diapositiva de la entrada: «{lead} <em>{em}</em> {tail}». */
+interface ClosingLine {
   lead: string;
   em: string;
   tail: string;
@@ -109,7 +109,6 @@ export function NomineesShow({
   groupPhotos,
   countdown,
   vote,
-  closing,
 }: {
   eyebrow: string;
   subline: string;
@@ -122,12 +121,11 @@ export function NomineesShow({
   groupPhotos: GroupPhotoView[];
   countdown: { title: string; target: string } | null;
   vote: VoteCta | null;
-  closing: ClosingLine;
 }) {
   const lines: ClosingLine[] = [
     { lead: "Un año", em: "de momentos", tail: "juntos." },
     { lead: "Viajes, cumpleaños", em: "y noches", tail: "que no se repiten." },
-    closing,
+    // La tercera foto va sin frase (decisión del usuario, 2026-12-05).
   ];
   const sayRanges = ["contain 17% contain 38%", "contain 37% contain 60%", "contain 70% contain 140%"];
 
@@ -149,8 +147,9 @@ export function NomineesShow({
                     <span className="nx-fill">
                       <span className="nx-zoom">
                         {photo?.photoUrl ? (
-                          // Color normal de la foto (decisión del usuario, 2026-12-05: sin duotono)
-                          <span style={{ position: "absolute", inset: 0, display: "block" }}>
+                          // Fotos grupales en duotono; las de las categorías van a color (decisión del usuario, 2026-12-05).
+                          // .photo-duotone fija position:relative fuera de las capas de Tailwind: el estilo en línea lo gana
+                          <span className="photo-duotone" style={{ position: "absolute", inset: 0, display: "block" }}>
                             {/* eslint-disable-next-line @next/next/no-img-element -- foto guardada como data URL */}
                             <img src={photo.photoUrl} alt="" />
                           </span>
@@ -161,7 +160,6 @@ export function NomineesShow({
                         )}
                       </span>
                       <span className="nx-scrim" />
-                      {last && <span className="nx-shade" />}
                       {photo?.caption && (
                         <span className="absolute right-[clamp(10px,1.6cqw,26px)] bottom-[clamp(10px,1.6cqw,26px)] inline-flex max-w-[calc(100%-24px)] items-center gap-2.5 truncate bg-black px-3 py-1.5 text-[clamp(11px,1cqw,15px)] font-semibold italic chamfer-8">
                           <b className="font-display text-[0.85em] not-italic tracking-[0.12em] text-copper">0{s.photo + 1}</b>

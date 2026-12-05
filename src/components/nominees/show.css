@@ -203,22 +203,6 @@
   background: linear-gradient(to top, rgb(0 0 0 / 0.8), transparent 60%);
   opacity: var(--nx-dim);
 }
-/* La última foto se oscurece para la frase final */
-.nx-shade {
-  position: absolute;
-  inset: 0;
-  background: #000;
-  opacity: 0;
-  animation: nx-shade linear both;
-  animation-timeline: --nx-intro;
-  animation-range: contain 68% contain 80%;
-}
-@keyframes nx-shade {
-  to {
-    opacity: 0.66;
-  }
-}
-
 /* Lo que se va al empezar a bajar */
 @keyframes nx-leave {
   to {
@@ -366,7 +350,6 @@
     height: 100svh;
   }
   .nx-slide,
-  .nx-shade,
   .nx-leave,
   .nx-sink,
   .nx-marquee,
@@ -388,7 +371,6 @@
     height: 100svh;
   }
   .nx-slide,
-  .nx-shade,
   .nx-leave,
   .nx-sink,
   .nx-marquee,
