@@ -10,7 +10,6 @@ import { finalistDisplay } from "@/lib/event/finalistDisplay";
 import { finalistGuests } from "@/lib/event/nicknames";
 import { sortByType } from "@/lib/event/queries";
 import { boardCountdown, boardState, voteButton } from "@/lib/event/nominees";
-import { ParticipantStrip } from "./ParticipantStrip";
 
 // Nominados: la página principal (/) desde que cierran las nominaciones
 // (CLAUDE.md §3 y §7). Es pública para quien tenga el link: los nominados no son
@@ -102,7 +101,6 @@ async function Nominees({ event, participant }: { event: Event; participant: Par
       countdown={countdown && { title: countdown.title, target: countdown.target.toISOString() }}
       vote={vote}
       closing={closingLine(event.phase, revealed, totalFinalists, board.length)}
-      strip={participant && <ParticipantStrip participant={participant} phase={event.phase} />}
     />
   );
 }

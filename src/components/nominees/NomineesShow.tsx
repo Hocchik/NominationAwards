@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { type CSSProperties, Fragment, type ReactNode } from "react";
+import { type CSSProperties, Fragment } from "react";
 import { buttonClasses } from "@/components/ui/Button";
 import { Countdown } from "@/components/ui/Countdown";
 import { LoaderLink } from "@/components/ui/LoaderLink";
@@ -110,7 +110,6 @@ export function NomineesShow({
   countdown,
   vote,
   closing,
-  strip,
 }: {
   eyebrow: string;
   subline: string;
@@ -124,8 +123,6 @@ export function NomineesShow({
   countdown: { title: string; target: string } | null;
   vote: VoteCta | null;
   closing: ClosingLine;
-  /** Franja de participación (si hay sesión), entre la entrada y los capítulos. */
-  strip?: ReactNode;
 }) {
   const lines: ClosingLine[] = [
     { lead: "Un año", em: "de momentos", tail: "juntos." },
@@ -227,7 +224,6 @@ export function NomineesShow({
         </div>
       </section>
 
-      {strip && <div className="mx-auto max-w-[90rem] px-4 py-6 sm:px-6 lg:px-16">{strip}</div>}
 
       {/* 2 · Un capítulo por categoría, con el hilo pegado arriba (y el riel en PC) */}
       {categories.length > 1 && (
